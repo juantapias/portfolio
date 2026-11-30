@@ -101,6 +101,9 @@ export interface BusinessProfile {
   default_payment_terms: string | null;
 }
 
+/** Lo que se imprime en el presupuesto: el perfil sin el documento de identidad */
+export type QuoteIssuer = Omit<BusinessProfile, "document_type" | "document_number">;
+
 export interface ServiceTemplate {
   id: string;
   name: string;

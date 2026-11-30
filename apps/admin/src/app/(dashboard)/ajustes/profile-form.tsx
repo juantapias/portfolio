@@ -18,7 +18,7 @@ export function ProfileForm({ profile }: { profile: BusinessProfile | null }) {
         <Field label="Nombre comercial" hint="Encabeza el presupuesto si lo llenas">
           <Input name="trade_name" defaultValue={profile?.trade_name ?? ""} placeholder="Tapias" />
         </Field>
-        <Field label="Documento *">
+        <Field label="Documento" hint="Opcional. No aparece en los presupuestos; queda guardado para cuentas de cobro o facturas.">
           <div className="flex gap-2">
             <Select name="document_type" defaultValue={profile?.document_type ?? "CC"} className="w-24 shrink-0">
               <option>CC</option>
@@ -26,7 +26,7 @@ export function ProfileForm({ profile }: { profile: BusinessProfile | null }) {
               <option>CE</option>
               <option>PP</option>
             </Select>
-            <Input name="document_number" required defaultValue={profile?.document_number} />
+            <Input name="document_number" defaultValue={profile?.document_number ?? ""} />
           </div>
         </Field>
         <Field label="Régimen tributario">

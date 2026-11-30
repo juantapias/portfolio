@@ -12,8 +12,9 @@ const text = (fd: FormData, key: string) => {
 
 export async function saveProfile(_prev: FormState, fd: FormData): Promise<FormState> {
   const legal_name = text(fd, "legal_name");
-  const document_number = text(fd, "document_number");
-  if (!legal_name || !document_number) return { error: "Nombre y número de documento son obligatorios." };
+  // El documento es opcional: no se imprime en los presupuestos (la columna no admite null)
+  const document_number = text(fd, "document_number") ?? "";
+  if (!legal_name) return { error: "El nombre es obligatorio." };
 
   const supabase = await createClient();
   const { error } = await supabase.from("business_profile").upsert({
