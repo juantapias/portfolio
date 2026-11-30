@@ -92,6 +92,8 @@ export interface BusinessProfile {
   trade_name: string | null;
   document_type: string;
   document_number: string;
+  /** NIT del RUT, p. ej. 1234567890-1 */
+  nit: string | null;
   tax_regime: string;
   email: string | null;
   phone: string | null;
@@ -100,6 +102,9 @@ export interface BusinessProfile {
   payment_methods: string | null;
   default_payment_terms: string | null;
 }
+
+/** Lo que se imprime en el presupuesto: sin cédula ni régimen tributario (el NIT sí) */
+export type QuoteIssuer = Omit<BusinessProfile, "document_type" | "document_number" | "tax_regime">;
 
 export interface ServiceTemplate {
   id: string;

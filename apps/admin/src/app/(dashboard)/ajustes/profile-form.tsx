@@ -18,19 +18,18 @@ export function ProfileForm({ profile }: { profile: BusinessProfile | null }) {
         <Field label="Nombre comercial" hint="Encabeza el presupuesto si lo llenas">
           <Input name="trade_name" defaultValue={profile?.trade_name ?? ""} placeholder="Tapias" />
         </Field>
-        <Field label="Documento *">
+        <Field label="NIT (RUT)" hint="Se imprime en los presupuestos. Con el dígito de verificación, como sale en tu RUT.">
+          <Input name="nit" defaultValue={profile?.nit ?? ""} placeholder="1234567890-1" inputMode="numeric" />
+        </Field>
+        <Field label="Documento de identidad" hint="Opcional. No sale en los presupuestos.">
           <div className="flex gap-2">
             <Select name="document_type" defaultValue={profile?.document_type ?? "CC"} className="w-24 shrink-0">
               <option>CC</option>
-              <option>NIT</option>
               <option>CE</option>
               <option>PP</option>
             </Select>
-            <Input name="document_number" required defaultValue={profile?.document_number} />
+            <Input name="document_number" defaultValue={profile?.document_number ?? ""} />
           </div>
-        </Field>
-        <Field label="Régimen tributario">
-          <Input name="tax_regime" defaultValue={profile?.tax_regime ?? "No responsable de IVA"} />
         </Field>
         <Field label="Email">
           <Input name="email" type="email" defaultValue={profile?.email ?? ""} />

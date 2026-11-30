@@ -16,6 +16,17 @@ export async function getBusinessProfile(supabase: SupabaseClient) {
   return data as import("./types").BusinessProfile | null;
 }
 
+/**
+ * Perfil para el presupuesto. La cédula y el régimen tributario no se consultan:
+ * así no llegan ni al PDF ni al enlace público. Del RUT solo se imprime el NIT.
+ */
+const ISSUER_COLUMNS = "legal_name, trade_name, nit, email, phone, city, website, payment_methods, default_payment_terms";
+
+async function getQuoteIssuer(supabase: SupabaseClient) {
+  const { data } = await supabase.from("business_profile").select(ISSUER_COLUMNS).maybeSingle();
+  return data as import("./types").QuoteIssuer | null;
+}
+
 /** Todo lo necesario para pintar un presupuesto. */
 export async function getQuoteBundle(supabase: SupabaseClient, by: { id: string } | { token: string }) {
   const query = supabase.from("quotes").select("*");
@@ -25,7 +36,7 @@ export async function getQuoteBundle(supabase: SupabaseClient, by: { id: string 
   const [{ data: items }, totals, profile, { data: client }] = await Promise.all([
     supabase.from("quote_items").select("*").eq("quote_id", quote.id).order("position"),
     getQuoteTotals(supabase, [quote.id]),
-    getBusinessProfile(supabase),
+    getQuoteIssuer(supabase),
     quote.lead_id
       ? supabase.from("leads").select("id, name, company, email, phone").eq("id", quote.lead_id).maybeSingle()
       : Promise.resolve({ data: null }),

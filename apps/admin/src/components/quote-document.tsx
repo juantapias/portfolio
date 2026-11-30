@@ -1,11 +1,11 @@
 import { formatDate, formatMoney } from "@/lib/format";
-import type { BusinessProfile, Quote, QuoteItem, QuoteTotals } from "@/lib/types";
+import type { Quote, QuoteIssuer, QuoteItem, QuoteTotals } from "@/lib/types";
 
 interface Props {
   quote: Quote;
   items: QuoteItem[];
   totals: QuoteTotals | undefined;
-  profile: BusinessProfile | null;
+  profile: QuoteIssuer | null;
   client: { name: string; company: string | null; email: string | null; phone: string | null } | null;
 }
 
@@ -24,7 +24,7 @@ export function QuoteDocument({ quote, items, totals, profile, client }: Props) 
           {profile ? (
             <div className="mt-2 space-y-0.5 text-neutral-500">
               {profile.trade_name && <p>{profile.legal_name}</p>}
-              <p>{profile.document_type} {profile.document_number} · {profile.tax_regime}</p>
+              {profile.nit && <p>NIT {profile.nit}</p>}
               {[profile.email, profile.phone].filter(Boolean).length > 0 && (
                 <p>{[profile.email, profile.phone].filter(Boolean).join(" · ")}</p>
               )}
@@ -106,9 +106,6 @@ export function QuoteDocument({ quote, items, totals, profile, client }: Props) 
           <dt>Total</dt>
           <dd className="tabular-nums">{formatMoney(totals?.total, quote.currency)}</dd>
         </div>
-        {Number(quote.tax_rate) === 0 && profile?.tax_regime && (
-          <p className="text-right text-xs text-neutral-400">{profile.tax_regime}</p>
-        )}
       </dl>
 
       {(quote.payment_terms || profile?.payment_methods || quote.notes) && (
