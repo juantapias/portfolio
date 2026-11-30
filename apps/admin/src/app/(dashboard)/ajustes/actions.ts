@@ -15,12 +15,16 @@ export async function saveProfile(_prev: FormState, fd: FormData): Promise<FormS
   // El documento es opcional: no se imprime en los presupuestos (la columna no admite null)
   const document_number = text(fd, "document_number") ?? "";
   if (!legal_name) return { error: "El nombre es obligatorio." };
+  // NIT: solo dígitos (los puntos se quitan) y, opcional, «-» + dígito de verificación
+  const nit = text(fd, "nit")?.replace(/[.\s]/g, "") ?? null;
+  if (nit && !/^\d{6,12}(-\d)?$/.test(nit)) return { error: "El NIT debe ser como 1234567890-1 (con el dígito de verificación)." };
 
   const supabase = await createClient();
   const { error } = await supabase.from("business_profile").upsert({
     id: true,
     legal_name,
     document_number,
+    nit,
     trade_name: text(fd, "trade_name"),
     document_type: text(fd, "document_type") ?? "CC",
     email: text(fd, "email"),

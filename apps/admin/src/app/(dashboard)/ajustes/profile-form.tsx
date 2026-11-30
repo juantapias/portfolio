@@ -18,11 +18,13 @@ export function ProfileForm({ profile }: { profile: BusinessProfile | null }) {
         <Field label="Nombre comercial" hint="Encabeza el presupuesto si lo llenas">
           <Input name="trade_name" defaultValue={profile?.trade_name ?? ""} placeholder="Tapias" />
         </Field>
-        <Field label="Documento" hint="Opcional. La cédula no sale en los presupuestos; si eliges NIT (cuando tengas el RUT), sí se imprime.">
+        <Field label="NIT (RUT)" hint="Se imprime en los presupuestos. Con el dígito de verificación, como sale en tu RUT.">
+          <Input name="nit" defaultValue={profile?.nit ?? ""} placeholder="1234567890-1" inputMode="numeric" />
+        </Field>
+        <Field label="Documento de identidad" hint="Opcional. No sale en los presupuestos.">
           <div className="flex gap-2">
             <Select name="document_type" defaultValue={profile?.document_type ?? "CC"} className="w-24 shrink-0">
               <option>CC</option>
-              <option>NIT</option>
               <option>CE</option>
               <option>PP</option>
             </Select>

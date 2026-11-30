@@ -17,17 +17,14 @@ export async function getBusinessProfile(supabase: SupabaseClient) {
 }
 
 /**
- * Perfil para el presupuesto. La cédula y el régimen tributario no salen de
- * aquí: así no llegan ni al PDF ni al enlace público. Solo un NIT (RUT) se imprime.
+ * Perfil para el presupuesto. La cédula y el régimen tributario no se consultan:
+ * así no llegan ni al PDF ni al enlace público. Del RUT solo se imprime el NIT.
  */
-const ISSUER_COLUMNS =
-  "legal_name, trade_name, document_type, document_number, email, phone, city, website, payment_methods, default_payment_terms";
+const ISSUER_COLUMNS = "legal_name, trade_name, nit, email, phone, city, website, payment_methods, default_payment_terms";
 
-async function getQuoteIssuer(supabase: SupabaseClient): Promise<import("./types").QuoteIssuer | null> {
+async function getQuoteIssuer(supabase: SupabaseClient) {
   const { data } = await supabase.from("business_profile").select(ISSUER_COLUMNS).maybeSingle();
-  if (!data) return null;
-  const { document_type, document_number, ...rest } = data;
-  return { ...rest, nit: document_type === "NIT" && document_number ? document_number : null };
+  return data as import("./types").QuoteIssuer | null;
 }
 
 /** Todo lo necesario para pintar un presupuesto. */
