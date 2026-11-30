@@ -18,7 +18,7 @@ export function ProfileForm({ profile }: { profile: BusinessProfile | null }) {
         <Field label="Nombre comercial" hint="Encabeza el presupuesto si lo llenas">
           <Input name="trade_name" defaultValue={profile?.trade_name ?? ""} placeholder="Tapias" />
         </Field>
-        <Field label="Documento" hint="Opcional. No aparece en los presupuestos; queda guardado para cuentas de cobro o facturas.">
+        <Field label="Documento" hint="Opcional. La cédula no sale en los presupuestos; si eliges NIT (cuando tengas el RUT), sí se imprime.">
           <div className="flex gap-2">
             <Select name="document_type" defaultValue={profile?.document_type ?? "CC"} className="w-24 shrink-0">
               <option>CC</option>
@@ -28,9 +28,6 @@ export function ProfileForm({ profile }: { profile: BusinessProfile | null }) {
             </Select>
             <Input name="document_number" defaultValue={profile?.document_number ?? ""} />
           </div>
-        </Field>
-        <Field label="Régimen tributario">
-          <Input name="tax_regime" defaultValue={profile?.tax_regime ?? "No responsable de IVA"} />
         </Field>
         <Field label="Email">
           <Input name="email" type="email" defaultValue={profile?.email ?? ""} />

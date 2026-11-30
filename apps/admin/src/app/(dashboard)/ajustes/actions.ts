@@ -23,7 +23,6 @@ export async function saveProfile(_prev: FormState, fd: FormData): Promise<FormS
     document_number,
     trade_name: text(fd, "trade_name"),
     document_type: text(fd, "document_type") ?? "CC",
-    tax_regime: text(fd, "tax_regime") ?? "No responsable de IVA",
     email: text(fd, "email"),
     phone: text(fd, "phone"),
     city: text(fd, "city"),

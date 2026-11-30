@@ -101,8 +101,11 @@ export interface BusinessProfile {
   default_payment_terms: string | null;
 }
 
-/** Lo que se imprime en el presupuesto: el perfil sin el documento de identidad */
-export type QuoteIssuer = Omit<BusinessProfile, "document_type" | "document_number">;
+/**
+ * Lo que se imprime en el presupuesto: sin cédula ni régimen tributario.
+ * `nit` solo viene cuando el documento registrado es un NIT (RUT).
+ */
+export type QuoteIssuer = Omit<BusinessProfile, "document_type" | "document_number" | "tax_regime"> & { nit: string | null };
 
 export interface ServiceTemplate {
   id: string;
