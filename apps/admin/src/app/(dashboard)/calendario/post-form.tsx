@@ -27,7 +27,7 @@ export function PostForm({ post, defaultDate }: { post?: ContentPost; defaultDat
   const [time, setTime] = useState(post?.scheduled_time?.slice(0, 5) ?? (post ? "" : DEFAULT_TIME));
   const [pillar, setPillar] = useState(post?.pillar ?? "");
   const pillarHint = CONTENT_PILLARS.find((p) => p.value === pillar)?.hint;
-  const cancelHref = post?.scheduled_date ? `/calendario?mes=${post.scheduled_date.slice(0, 7)}` : defaultDate ? `/calendario?mes=${defaultDate.slice(0, 7)}` : "/calendario";
+  const cancelHref = post ? `/calendario/${post.id}` : defaultDate ? `/calendario?mes=${defaultDate.slice(0, 7)}` : "/calendario";
 
   return (
     <form action={action} className="space-y-8">
@@ -136,6 +136,22 @@ export function PostForm({ post, defaultDate }: { post?: ContentPost; defaultDat
         </Field>
         <Field label="Caption">
           <Textarea name="caption" rows={4} defaultValue={post?.caption ?? ""} />
+        </Field>
+      </fieldset>
+
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className="mb-3 text-sm font-semibold">Objetivo</legend>
+        <Field label="Llamado a la acción (CTA)" hint="Lo único que le pides a quien lo ve">
+          <Input name="cta" defaultValue={post?.cta ?? ""} placeholder="Comenta WEB y te mando la guía" />
+        </Field>
+        <Field label="Qué medir" hint="La métrica que dice si funcionó">
+          <Input name="measure" defaultValue={post?.measure ?? ""} placeholder="Comentarios con la palabra clave" />
+        </Field>
+        <Field label="Serie">
+          <Input name="series" defaultValue={post?.series ?? ""} placeholder="Errores de web" />
+        </Field>
+        <Field label="Episodio">
+          <Input name="episode" type="number" min={1} inputMode="numeric" defaultValue={post?.episode ?? ""} />
         </Field>
       </fieldset>
 

@@ -8,10 +8,51 @@
  * 2. Una tabla copiada de Excel / Google Sheets o un CSV con encabezados
  *    (Fecha, Hora, Red, Formato, Pilar, Título, Gancho, Guion, Caption, Estado).
  * 3. Líneas sueltas que empiezan por fecha: «16/12 7pm Reel: Título».
+ * 4. El esquema de publicaciones (exportar-calendario.py): el .json o el CSV
+ *    «completo» con los 33 campos. El `id` sirve para actualizar al reimportar.
  *
  * Es puro (sin servidor): la vista previa se calcula en el navegador.
  */
-import { formatLabel, isoDate, type ContentFormat, type ContentNetwork, type ContentPillar, type ContentStatus } from "./content";
+import {
+  formatLabel,
+  isoDate,
+  pendingVariables,
+  type ChecklistItem,
+  type ContentFormat,
+  type ContentNetwork,
+  type ContentPillar,
+  type ContentPost,
+  type ContentStatus,
+  type HookVariant,
+} from "./content";
+
+/** Campos extra del esquema de publicaciones (solo los trae el formato 4) */
+export type SchemaFields = Pick<
+  ContentPost,
+  | "external_id"
+  | "source_file"
+  | "timezone"
+  | "series"
+  | "episode"
+  | "format_detail"
+  | "formula"
+  | "duration"
+  | "duration_sec"
+  | "cta"
+  | "measure"
+  | "audience"
+  | "reference"
+  | "notes"
+  | "hook_variants"
+  | "hook_notes"
+  | "beats"
+  | "script_notes"
+  | "shots"
+  | "other_sections"
+  | "hashtags"
+  | "checklist"
+  | "raw"
+>;
 
 export interface ImportRow {
   include: boolean;
@@ -26,6 +67,7 @@ export interface ImportRow {
   script: string | null;
   caption: string | null;
   warnings: string[];
+  extra?: SchemaFields;
 }
 
 const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -264,24 +306,42 @@ function parseFreeText(text: string, today: string, network: ContentNetwork): Im
   return rows;
 }
 
-// ─── Formato 2: tabla (Excel, Sheets, CSV) ─────────────────────────
+// ─── CSV (con saltos de línea dentro de las celdas entre comillas) ─
 
-function splitRow(line: string, sep: string) {
-  const out: string[] = [];
-  let cur = "", quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
+export function parseCsv(text: string, sep: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cur = "";
+  let quoted = false;
+  const src = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
     if (quoted) {
-      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      if (c === '"' && src[i + 1] === '"') { cur += '"'; i++; }
       else if (c === '"') quoted = false;
       else cur += c;
-    } else if (c === '"' && cur.trim() === "") quoted = true;
-    else if (c === sep) { out.push(cur.trim()); cur = ""; }
-    else cur += c;
+    } else if (c === '"' && cur.trim() === "") { cur = ""; quoted = true; }
+    else if (c === sep) { row.push(cur.trim()); cur = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(cur.trim());
+      if (row.some((x) => x !== "")) rows.push(row);
+      row = [];
+      cur = "";
+    } else cur += c;
   }
-  out.push(cur.trim());
-  return out;
+  row.push(cur.trim());
+  if (row.some((x) => x !== "")) rows.push(row);
+  return rows;
 }
+
+function detectSeparator(text: string) {
+  const first = text.replace(/^\uFEFF/, "").split(/\r?\n/).find((l) => l.trim());
+  if (!first) return null;
+  return first.includes("\t") ? "\t" : first.split(";").length > 2 ? ";" : first.split(",").length > 2 ? "," : null;
+}
+
+// ─── Formato 2: tabla (Excel, Sheets, CSV) ─────────────────────────
 
 const COLUMNS: [RegExp, keyof ImportRow | "raw_date"][] = [
   [/^(fecha|dia|date)$/, "raw_date"],
@@ -291,26 +351,20 @@ const COLUMNS: [RegExp, keyof ImportRow | "raw_date"][] = [
   [/^(pilar|pillar|categoria|objetivo)$/, "pillar"],
   [/^(titulo|title|tema|idea|nombre)$/, "title"],
   [/^(gancho|hook)$/, "hook"],
-  [/^(guion|script|slides|notas|descripcion)$/, "script"],
+  [/^(guion|guion_completo|script|slides|notas|descripcion)$/, "script"],
   [/^(caption|copy|texto|copy del post)$/, "caption"],
   [/^(estado|status)$/, "status"],
 ];
 
-function looksLikeTable(text: string) {
-  const first = text.split(/\r?\n/).find((l) => l.trim());
-  if (!first) return null;
-  const sep = first.includes("\t") ? "\t" : first.split(";").length > 2 ? ";" : first.split(",").length > 2 ? "," : null;
-  if (!sep) return null;
-  const headers = splitRow(first, sep).map(strip);
-  const known = headers.filter((h) => COLUMNS.some(([re]) => re.test(h)));
-  return known.length >= 2 && headers.some((h) => /^(fecha|dia|date|titulo|title|tema|idea)$/.test(h)) ? sep : null;
+function isTable(headers: string[]) {
+  const h = headers.map(strip);
+  const known = h.filter((x) => COLUMNS.some(([re]) => re.test(x)));
+  return known.length >= 2 && h.some((x) => /^(fecha|dia|date|titulo|title|tema|idea)$/.test(x));
 }
 
-function parseTable(text: string, sep: string, today: string, network: ContentNetwork): ImportRow[] {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  const headers = splitRow(lines[0], sep).map((h) => COLUMNS.find(([re]) => re.test(strip(h)))?.[1] ?? null);
-  return lines.slice(1).map((line) => {
-    const cells = splitRow(line, sep);
+function parseTable(table: string[][], today: string, network: ContentNetwork): ImportRow[] {
+  const headers = table[0].map((h) => COLUMNS.find(([re]) => re.test(strip(h)))?.[1] ?? null);
+  return table.slice(1).map((cells) => {
     const get = (key: string) => cells[headers.indexOf(key as never)] ?? "";
     const warnings: string[] = [];
     const rawDate = get("raw_date");
@@ -325,7 +379,7 @@ function parseTable(text: string, sep: string, today: string, network: ContentNe
     const status = matchWord(STATUS_WORDS, get("status")) ?? (hook || script ? "guion" : "idea");
     if ((status === "programado" || status === "publicado") && !date) warnings.push("Sin fecha: se importará como idea");
     if (!title) warnings.push("Sin título");
-    return {
+    const row = {
       include: Boolean(title),
       date,
       time: parseTime(get("time")),
@@ -333,18 +387,195 @@ function parseTable(text: string, sep: string, today: string, network: ContentNe
       network: parseNetwork(get("network"), network),
       format: format ?? "reel",
       pillar: matchWord(PILLAR_WORDS, get("pillar")) ?? null,
-      status: !date && (status === "programado" || status === "publicado") ? "idea" : status,
+      status: !date && (status === "programado" || status === "publicado") ? ("idea" as const) : status,
       hook,
       script,
       caption: get("caption") || null,
       warnings,
     };
+    const vars = pendingVariables(row);
+    if (vars.length) warnings.push(variablesWarning(vars));
+    return row;
   });
 }
 
-export function parseContentPlan(text: string, opts: { today: string; network: ContentNetwork }): ImportRow[] {
-  if (!text.trim()) return [];
-  const sep = looksLikeTable(text);
-  return sep ? parseTable(text, sep, opts.today, opts.network) : parseFreeText(text, opts.today, opts.network);
+// ─── Formato 4: esquema de publicaciones (JSON o CSV completo) ─────
+
+const variablesWarning = (vars: string[]) =>
+  `${vars.length} variable${vars.length === 1 ? "" : "s"} sin llenar: ${vars.slice(0, 3).join(", ")}${vars.length > 3 ? "…" : ""}`;
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() || null : typeof v === "number" ? String(v) : null);
+const num = (v: unknown) => {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+/** Lista: arreglo, o en el CSV completo una entrada por línea */
+const lines = (v: unknown): string[] =>
+  Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : typeof v === "string" ? v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : [];
+
+function variants(v: unknown): HookVariant[] {
+  if (Array.isArray(v)) {
+    return v
+      .filter((x) => x && typeof x === "object" && typeof (x as HookVariant).texto === "string")
+      .map((x) => ({ etiqueta: String((x as HookVariant).etiqueta ?? ""), principal: Boolean((x as HookVariant).principal), texto: (x as HookVariant).texto }));
+  }
+  // CSV: «Principal (dicho y en pantalla): texto»
+  return lines(v).map((l, i) => {
+    const m = l.match(/^([^:]{1,60}):\s*(.+)$/);
+    const etiqueta = m ? m[1].trim() : i === 0 ? "Principal" : `Variante ${i}`;
+    return { etiqueta, principal: /principal/i.test(etiqueta) || (!m && i === 0), texto: m ? m[2].trim() : l };
+  });
 }
 
+function beats(v: unknown): Record<string, string>[] {
+  if (Array.isArray(v)) {
+    return v
+      .filter((x) => x && typeof x === "object")
+      .map((x) => Object.fromEntries(Object.entries(x as object).map(([k, val]) => [k, String(val ?? "")])));
+  }
+  // CSV: «tiempo: 0:00 | en_pantalla: … | voz: …»
+  return lines(v).map((l) =>
+    Object.fromEntries(
+      l.split(/\s+\|\s+/).map((part) => {
+        const m = part.match(/^([a-z_]+):\s*([\s\S]*)$/i);
+        return m ? [m[1], m[2].trim()] : ["texto", part.trim()];
+      }),
+    ),
+  );
+}
+
+function checklist(v: unknown): ChecklistItem[] {
+  if (Array.isArray(v)) {
+    return v
+      .map((x) => (typeof x === "string" ? { tarea: x, hecho: false } : { tarea: String((x as ChecklistItem)?.tarea ?? ""), hecho: Boolean((x as ChecklistItem)?.hecho) }))
+      .filter((x) => x.tarea.trim());
+  }
+  // CSV: «☐ tarea» / «☑ tarea»
+  return lines(v).map((l) => ({ tarea: l.replace(/^[☐☑✓✔x\-*]\s*/i, "").trim(), hecho: /^[☑✓✔]/.test(l) }));
+}
+
+function sections(v: unknown): SchemaFields["other_sections"] {
+  if (Array.isArray(v)) {
+    return v
+      .filter((x) => x && typeof x === "object")
+      .map((x) => {
+        const o = x as Record<string, unknown>;
+        return { titulo: String(o.titulo ?? ""), markdown: String(o.markdown ?? ""), tabla: Array.isArray(o.tabla) ? (o.tabla as Record<string, string>[]) : [] };
+      });
+  }
+  // CSV: markdown con «## Título» por sección
+  const text = typeof v === "string" ? v.trim() : "";
+  if (!text) return [];
+  return text
+    .split(/^##\s+/m)
+    .filter((x) => x.trim())
+    .map((chunk) => {
+      const [first, ...rest] = chunk.split(/\r?\n/);
+      return { titulo: first.trim(), markdown: rest.join("\n").trim(), tabla: [] };
+    });
+}
+
+function hashtags(v: unknown) {
+  const list = Array.isArray(v) ? v.map(String) : typeof v === "string" ? v.split(/\s+/) : [];
+  return list.map((h) => h.trim()).filter((h) => /^#\S+/.test(h));
+}
+
+function fromSchema(o: Record<string, unknown>, today: string, network: ContentNetwork): ImportRow {
+  const warnings: string[] = [];
+  const date = str(o.fecha) && /^\d{4}-\d{2}-\d{2}$/.test(String(o.fecha)) ? String(o.fecha) : str(o.fecha) ? parseDate(String(o.fecha), today) : null;
+  if (o.fecha && !date) warnings.push(`No se entendió la fecha «${o.fecha}»`);
+  if (date && date < today) warnings.push("La fecha ya pasó");
+  const tz = str(o.zona_horaria);
+  if (tz && tz !== "America/Bogota") warnings.push(`Zona horaria ${tz}: la hora se guarda tal cual, como hora de Colombia`);
+
+  const redes = lines(o.redes).join(" ");
+  const format = matchWord(FORMAT_WORDS, str(o.formato)?.split(/\s+/)[0] ?? "") ?? "reel";
+  const hook = str(o.gancho);
+  const script = str(o.guion_completo);
+  const title = str(o.titulo) ?? hook ?? "";
+  let status = matchWord(STATUS_WORDS, str(o.estado) ?? "") ?? (hook || script ? "guion" : "idea");
+  if (!date && (status === "programado" || status === "publicado")) {
+    warnings.push("Sin fecha: se importará como idea");
+    status = "idea";
+  }
+  const extra: SchemaFields = {
+    external_id: str(o.id),
+    source_file: str(o.archivo),
+    timezone: tz ?? "America/Bogota",
+    series: str(o.serie),
+    episode: num(o.episodio),
+    format_detail: str(o.formato_detalle),
+    formula: str(o.formula),
+    duration: str(o.duracion),
+    duration_sec: num(o.duracion_seg),
+    cta: str(o.pedido),
+    measure: str(o.se_mide_por),
+    audience: str(o.para_quien),
+    reference: str(o.referencia),
+    notes: str(o.notas),
+    hook_variants: variants(o.gancho_variantes),
+    hook_notes: str(o.gancho_notas),
+    beats: beats(o.guion_beats),
+    script_notes: str(o.guion_notas),
+    shots: lines(o.que_grabar),
+    other_sections: sections(o.otras_secciones),
+    hashtags: hashtags(o.hashtags),
+    checklist: checklist(o.antes_de_publicar),
+    raw: o,
+  };
+  if (!extra.external_id) warnings.push("Sin id: al reimportar se compara por fecha y título");
+  const row: ImportRow = {
+    include: Boolean(title),
+    date,
+    time: parseTime(str(o.hora) ?? ""),
+    title,
+    network: parseNetwork(redes, network),
+    format,
+    pillar: matchWord(PILLAR_WORDS, str(o.pilar) ?? "") ?? null,
+    status,
+    hook,
+    script,
+    caption: str(o.caption),
+    warnings,
+    extra,
+  };
+  const vars = pendingVariables({ ...row, beats: extra.beats, hook_variants: extra.hook_variants });
+  if (vars.length) warnings.push(variablesWarning(vars));
+  if (!title) warnings.push("Sin título");
+  return row;
+}
+
+/** ¿El texto es el .json del esquema? (objeto con `publicaciones` o un arreglo de publicaciones) */
+function parseSchemaJson(text: string): Record<string, unknown>[] | null {
+  const t = text.trim();
+  if (!t.startsWith("{") && !t.startsWith("[")) return null;
+  try {
+    const data = JSON.parse(t);
+    const list = Array.isArray(data) ? data : Array.isArray(data?.publicaciones) ? data.publicaciones : null;
+    return list ? list.filter((x: unknown) => x && typeof x === "object") : null;
+  } catch {
+    throw new Error("El JSON no es válido: revisa que esté completo (empieza con { y termina con }).");
+  }
+}
+
+const isSchemaCsv = (headers: string[]) => {
+  const h = headers.map((x) => x.trim().toLowerCase());
+  return h.includes("id") && h.includes("fecha") && (h.includes("guion_completo") || h.includes("gancho_variantes"));
+};
+
+export function parseContentPlan(text: string, opts: { today: string; network: ContentNetwork }): ImportRow[] {
+  if (!text.trim()) return [];
+  const json = parseSchemaJson(text);
+  if (json) return json.map((o) => fromSchema(o, opts.today, opts.network));
+
+  const sep = detectSeparator(text);
+  if (sep) {
+    const table = parseCsv(text, sep);
+    if (table.length && isSchemaCsv(table[0])) {
+      const headers = table[0].map((h) => h.trim().toLowerCase());
+      return table.slice(1).map((cells) => fromSchema(Object.fromEntries(headers.map((h, i) => [h, cells[i] ?? ""])), opts.today, opts.network));
+    }
+    if (table.length && isTable(table[0])) return parseTable(table, opts.today, opts.network);
+  }
+  return parseFreeText(text, opts.today, opts.network);
+}

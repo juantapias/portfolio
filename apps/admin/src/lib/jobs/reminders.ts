@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getConnection, isTikTokConfigured } from "@/lib/social/tiktok";
 import { notify } from "@/lib/notifications";
 import { formatDate, todayISO } from "@/lib/format";
-import { contentStatus, formatLabel, formatTime, networkInfo } from "@/lib/content";
+import { contentStatus, formatLabel, formatTime, networkInfo, pendingVariables, type ChecklistItem } from "@/lib/content";
 
 /** Avisos de la mañana: seguimientos del día, presupuestos que vencen mañana y conexiones por vencer. */
 export async function sendDailyReminders() {
@@ -38,14 +38,23 @@ export async function sendDailyReminders() {
   // ─── Publicaciones de hoy (calendario de contenido) que aún no están publicadas
   const { data: posts } = await supabase
     .from("content_posts")
-    .select("id, title, format, network, status, scheduled_time")
+    .select("id, title, format, network, status, scheduled_time, hook, caption, script, beats, hook_variants, checklist")
     .eq("scheduled_date", today)
     .neq("status", "publicado")
     .order("scheduled_time", { nullsFirst: false });
   if (posts?.length) {
     const lines = posts.map((p) => {
       const pending = ["idea", "guion"].includes(p.status) ? ` · ⚠️ aún en ${contentStatus(p.status).label.toLowerCase()}` : "";
-      return `• ${formatTime(p.scheduled_time) ?? "Sin hora"} · ${formatLabel(p.format)} (${networkInfo(p.network).short}): ${p.title}${pending}`;
+      const vars = pendingVariables(p);
+      const todo = ((p.checklist ?? []) as ChecklistItem[]).filter((c) => !c.hecho).length;
+      const extra = [
+        vars.length && `⚠️ ${vars.length} variable${vars.length === 1 ? "" : "s"} sin llenar`,
+        todo && `☐ ${todo} pendiente${todo === 1 ? "" : "s"} antes de publicar`,
+      ]
+        .filter(Boolean)
+        .map((x) => `\n   ${x}`)
+        .join("");
+      return `• ${formatTime(p.scheduled_time) ?? "Sin hora"} · ${formatLabel(p.format)} (${networkInfo(p.network).short}): ${p.title}${pending}${extra}`;
     });
     await notify({
       type: "contenido.hoy",

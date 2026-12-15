@@ -4,6 +4,10 @@ import type { NextConfig } from "next";
 // usamos el modelo clásico de renderizado en vez de Cache Components.
 const nextConfig: NextConfig = {
   transpilePackages: ["@portfolio/types"],
+  experimental: {
+    // Importar el plan del mes (JSON con guiones completos) puede pasar de 1 MB
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   // Nada del admin debe indexarse (el proxy añade lo mismo a sus redirecciones)
   async headers() {
     return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];

@@ -17,7 +17,8 @@ const EXAMPLE = `MAR 22  7:00pm  REEL      ENSEÑAR
 VIE 25  7:00pm  CARRUSEL  OFERTA
         "Así es una web conmigo: 4 pasos y propuesta gratis."`;
 
-export function ImportForm({ today }: { today: string }) {
+export function ImportForm({ today, existingIds }: { today: string; existingIds: string[] }) {
+  const existing = useMemo(() => new Set(existingIds), [existingIds]);
   const [state, action, pending] = useActionState<ImportState, FormData>(importPosts, {});
   const [text, setText] = useState("");
   const [network, setNetwork] = useState<ContentNetwork>("ambas");
@@ -28,12 +29,12 @@ export function ImportForm({ today }: { today: string }) {
   const [fileError, setFileError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
-  /** Lee un .csv/.tsv/.txt y lo pone en el cuadro (la vista previa se recalcula sola) */
+  /** Lee un .json/.csv/.tsv/.txt y lo pone en el cuadro (la vista previa se recalcula sola) */
   async function loadFile(file: File | undefined) {
     setFileError(null);
     if (!file) return;
-    if (!/\.(csv|tsv|txt|md)$/i.test(file.name)) return setFileError("Sube un archivo .csv, .tsv o .txt.");
-    if (file.size > 1_000_000) return setFileError("El archivo pesa más de 1 MB: divídelo en partes.");
+    if (!/\.(json|csv|tsv|txt|md)$/i.test(file.name)) return setFileError("Sube un archivo .json, .csv, .tsv o .txt.");
+    if (file.size > 3_000_000) return setFileError("El archivo pesa más de 3 MB: divídelo en partes.");
     const bytes = await file.arrayBuffer();
     // Excel en español a veces guarda en Windows-1252: si no es UTF-8 válido, se lee así (tildes y ñ intactas)
     let content: string;
@@ -59,10 +60,10 @@ export function ImportForm({ today }: { today: string }) {
             <label htmlFor="plan-text" className="text-sm font-medium">Pega tu plan o sube un archivo</label>
             <label className={buttonClass("secondary", "h-9 cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/25")}>
               <Upload aria-hidden className="size-4" />
-              Subir CSV
+              Subir archivo
               <input
                 type="file"
-                accept=".csv,.tsv,.txt,.md,text/csv,text/plain"
+                accept=".json,.csv,.tsv,.txt,.md,application/json,text/csv,text/plain"
                 className="sr-only"
                 onChange={(e) => {
                   loadFile(e.target.files?.[0]);
@@ -113,7 +114,7 @@ export function ImportForm({ today }: { today: string }) {
                   Cargado: <span className="font-medium text-foreground">{fileName}</span>. Revisa la vista previa.
                 </>
               ) : (
-                "CSV de Excel o Google Sheets (con encabezados), el plan semanal o líneas como «16/12 7pm Reel: título». También puedes arrastrar el archivo al cuadro."
+                "El .json o .csv que exporta tu script del mes (se actualiza por id, sin duplicar), un CSV de Excel o Sheets con encabezados, el plan semanal o líneas como «16/12 7pm Reel: título». También puedes arrastrar el archivo al cuadro."
               )}
             </span>
           )}
@@ -163,6 +164,11 @@ export function ImportForm({ today }: { today: string }) {
                           </span>
                           {r.pillar && <span>{pillarLabel(r.pillar)}</span>}
                           <Badge tone={contentStatus(r.status).tone}>{contentStatus(r.status).label}</Badge>
+                          {r.extra?.external_id && (
+                            <Badge tone={existing.has(r.extra.external_id) ? "blue" : "green"}>
+                              {existing.has(r.extra.external_id) ? "Actualiza" : "Nueva"}
+                            </Badge>
+                          )}
                         </span>
                         <span className="mt-1 block font-medium">{r.title || <em className="text-muted-foreground">Sin título</em>}</span>
                         {r.hook && r.hook !== r.title && <span className="block text-muted-foreground">«{r.hook}»</span>}

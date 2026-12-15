@@ -55,7 +55,60 @@ export interface ContentPost {
   script: string | null;
   caption: string | null;
   published_url: string | null;
+
+  // Esquema de publicaciones (importado). Todo opcional en las creadas a mano
+  external_id: string | null;
+  source_file: string | null;
+  timezone: string;
+  series: string | null;
+  episode: number | null;
+  format_detail: string | null;
+  formula: string | null;
+  duration: string | null;
+  duration_sec: number | null;
+  cta: string | null;
+  measure: string | null;
+  audience: string | null;
+  reference: string | null;
+  notes: string | null;
+  hook_variants: HookVariant[];
+  hook_notes: string | null;
+  beats: Record<string, string>[];
+  script_notes: string | null;
+  shots: string[];
+  other_sections: { titulo: string; markdown: string; tabla?: Record<string, string>[] }[];
+  hashtags: string[];
+  checklist: ChecklistItem[];
+  caption_tiktok: string | null;
+  raw: Record<string, unknown> | null;
 }
+
+export interface HookVariant {
+  etiqueta: string;
+  principal: boolean;
+  texto: string;
+}
+
+export interface ChecklistItem {
+  tarea: string;
+  hecho: boolean;
+}
+
+/** Variables sin llenar del guion: «{{gimnasio}}», «{{n}}»… (sin repetir) */
+export function pendingVariables(p: Partial<Pick<ContentPost, "title" | "hook" | "caption" | "script" | "beats" | "hook_variants">>) {
+  const text = [
+    p.title,
+    p.hook,
+    p.caption,
+    p.script,
+    ...(p.beats ?? []).flatMap((b) => Object.values(b)),
+    ...(p.hook_variants ?? []).map((v) => v.texto),
+  ].join("\n");
+  return [...new Set(text.match(/\{\{[^{}]*\}\}/g) ?? [])];
+}
+
+/** Orden de los estados, para no retroceder uno al reimportar */
+export const statusRank = (s: string) => CONTENT_STATUSES.findIndex((x) => x.value === s);
 
 const find = <T extends { value: string }>(list: readonly T[], value: string | null | undefined) =>
   list.find((x) => x.value === value);
