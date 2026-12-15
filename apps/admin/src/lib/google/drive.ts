@@ -9,11 +9,14 @@ import { createAdminClient } from "@/lib/supabase/server";
  * en `integrations` (provider = google_drive); el refresh token no caduca mientras la app
  * de Google Cloud esté «En producción» (en «Prueba» Google lo invalida a los 7 días).
  *
- * Estructura: «Tapias · Contenido» / AAAA-MM / «AAAA-MM-DD · título»
+ * Estructura: tapias.dev / Historias|Posts / AAAA-MM / «AAAA-MM-DD · título»
+ * (las ideas sin fecha van en «Ideas» dentro de Historias o Posts).
  */
 
 export const DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file", "openid", "email"];
-const ROOT_NAME = "Tapias · Contenido";
+export const ROOT_NAME = "tapias.dev";
+/** Subcarpeta según el formato: las historias aparte de reels, carruseles, fotos y directos */
+const kindName = (format: string) => (format === "historia" ? "Historias" : "Posts");
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 const API = "https://www.googleapis.com/drive/v3";
 
@@ -162,16 +165,6 @@ async function drive<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const q = (s: string) => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
-async function folderAlive(id: string) {
-  try {
-    const f = await drive<{ trashed: boolean }>(`/files/${id}?fields=trashed`);
-    return !f.trashed;
-  } catch (e) {
-    if ((e as { status?: number }).status === 404) return false;
-    throw e;
-  }
-}
-
 async function createFolder(name: string, parent?: string) {
   const f = await drive<{ id: string }>("/files?fields=id", {
     method: "POST",
@@ -186,12 +179,18 @@ async function findFolder(name: string, parent: string) {
   return r.files[0]?.id ?? null;
 }
 
-/** Carpeta raíz «Tapias · Contenido» (se recrea si la borraste) */
+/** Carpeta raíz «tapias.dev» (se recrea si la borraste; si tenía otro nombre, se renombra) */
 async function rootFolder() {
   const supabase = createAdminClient();
   const conn = await getDriveConnection();
   const saved = conn?.settings?.root_folder_id;
-  if (saved && (await folderAlive(saved))) return saved;
+  if (saved) {
+    const f = await folderInfo(saved);
+    if (f) {
+      if (f.name !== ROOT_NAME) await drive(`/files/${saved}?fields=id`, { method: "PATCH", body: JSON.stringify({ name: ROOT_NAME }) });
+      return saved;
+    }
+  }
   const id = await createFolder(ROOT_NAME);
   await supabase
     .from("integrations")
@@ -200,16 +199,58 @@ async function rootFolder() {
   return id;
 }
 
+/** Nombre y carpetas padre de una carpeta (null si no existe o está en la papelera) */
+async function folderInfo(id: string) {
+  try {
+    const f = await drive<{ name: string; parents?: string[]; trashed: boolean }>(`/files/${id}?fields=name,parents,trashed`);
+    return f.trashed ? null : { name: f.name, parents: f.parents ?? [] };
+  } catch (e) {
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
+  }
+}
+
+async function child(name: string, parent: string) {
+  return (await findFolder(name, parent)) ?? (await createFolder(name, parent));
+}
+
+/** Manda a la papelera una carpeta vacía (las del orden anterior que quedan sin nada) */
+async function trashIfEmpty(id: string) {
+  const query = `'${id}' in parents and trashed = false`;
+  const r = await drive<{ files: { id: string }[] }>(`/files?q=${encodeURIComponent(query)}&fields=files(id)&pageSize=1`);
+  if (!r.files.length) await trashFile(id);
+}
+
+type FolderPost = { id: string; title: string; format: string; scheduled_date: string | null; drive_folder_id: string | null };
+
 /**
- * Carpeta de una publicación (la crea si no existe o si la mandaste a la papelera).
- * Devuelve su id y la guarda en content_posts.drive_folder_id.
+ * Carpeta de una publicación en tapias.dev / Historias|Posts / AAAA-MM / «fecha · título».
+ * La crea si no existe (o si la mandaste a la papelera) y, si ya existe en otro lugar o con
+ * otro nombre (cambió el formato, la fecha o el título, o venía del orden anterior), la mueve
+ * y la renombra. Devuelve su id y lo guarda en content_posts.drive_folder_id.
  */
-export async function ensurePostFolder(post: { id: string; title: string; scheduled_date: string | null; drive_folder_id: string | null }) {
-  if (post.drive_folder_id && (await folderAlive(post.drive_folder_id))) return post.drive_folder_id;
+export async function ensurePostFolder(post: FolderPost) {
   const root = await rootFolder();
-  const bucket = post.scheduled_date?.slice(0, 7) ?? "Ideas";
-  const parent = (await findFolder(bucket, root)) ?? (await createFolder(bucket, root));
+  const kind = await child(kindName(post.format), root);
+  const parent = await child(post.scheduled_date?.slice(0, 7) ?? "Ideas", kind);
   const name = `${post.scheduled_date ?? "Sin fecha"} · ${post.title}`.replace(/[\\/]/g, "-").slice(0, 120);
+
+  const current = post.drive_folder_id ? await folderInfo(post.drive_folder_id) : null;
+  if (current && post.drive_folder_id) {
+    const old = current.parents.filter((p) => p !== parent);
+    if (old.length || current.name !== name) {
+      const params = new URLSearchParams({ fields: "id" });
+      if (old.length) {
+        params.set("addParents", parent);
+        params.set("removeParents", old.join(","));
+      }
+      await drive(`/files/${post.drive_folder_id}?${params}`, { method: "PATCH", body: JSON.stringify({ name }) });
+      // La carpeta de mes (u orden anterior) de donde salió, si quedó vacía
+      for (const o of old) if (o !== root && o !== kind) await trashIfEmpty(o).catch(() => {});
+    }
+    return post.drive_folder_id;
+  }
+
   const id = await createFolder(name, parent);
   await createAdminClient().from("content_posts").update({ drive_folder_id: id }).eq("id", post.id);
   return id;
@@ -274,4 +315,22 @@ export async function fetchThumbnail(fileId: string, size = 480) {
   const token = await getAccessToken();
   const res = await fetch(f.thumbnailLink.replace(/=s\d+$/, `=s${size}`), { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
   return res.ok ? res : null;
+}
+
+/**
+ * Reacomoda la carpeta de una publicación que ya tiene archivos (tras cambiarle fecha, título
+ * o formato). Se llama en segundo plano: si Drive no está conectado o falla, no pasa nada.
+ */
+export async function syncPostFolder(postId: string) {
+  try {
+    if (!isDriveConfigured() || !(await getDriveConnection())) return;
+    const { data } = await createAdminClient()
+      .from("content_posts")
+      .select("id, title, format, scheduled_date, drive_folder_id")
+      .eq("id", postId)
+      .maybeSingle();
+    if (data?.drive_folder_id) await ensurePostFolder(data);
+  } catch (e) {
+    console.error("[drive] sync folder", (e as Error).message);
+  }
 }

@@ -140,7 +140,8 @@ Ajustes → "Conectar TikTok"
 ## 3b. Google Drive (imágenes y videos del calendario)
 
 Las imágenes de las historias y los videos se guardan en **tu** Google Drive, en
-`Tapias · Contenido / AAAA-MM / AAAA-MM-DD · título`, para abrirlos desde el celular.
+`tapias.dev / Historias|Posts / AAAA-MM / AAAA-MM-DD · título` (las ideas sin fecha, en `Ideas`).
+Si cambias el formato, la fecha o el título de una publicación, su carpeta se mueve y renombra sola, para abrirlos desde el celular.
 Se suben directo del navegador a Drive (subida reanudable), sin pasar por Vercel.
 
 No sirve la cuenta de servicio de GA4: las cuentas de servicio no tienen cuota en un Drive

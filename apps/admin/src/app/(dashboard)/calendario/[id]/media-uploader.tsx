@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, FileVideo, ImageIcon, Loader2, Play, Trash2, Upload } from "lucide-react";
 import { buttonClass } from "@/components/ui/form";
+import { useConfirm } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { finishUploads, startUploads, trashMedia } from "./media-actions";
 
@@ -45,6 +46,7 @@ export function MediaUploader({ postId, files, folderUrl }: { postId: string; fi
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const [confirm, confirmDialog] = useConfirm();
 
   async function upload(list: FileList | File[] | null) {
     const chosen = [...(list ?? [])].filter((f) => /^(image|video)\//.test(f.type));
@@ -87,7 +89,13 @@ export function MediaUploader({ postId, files, folderUrl }: { postId: string; fi
   }
 
   async function remove(file: MediaFile) {
-    if (!confirm(`¿Mandar «${file.name}» a la papelera de Drive? Puedes recuperarlo desde Drive durante 30 días.`)) return;
+    const ok = await confirm({
+      title: "¿Mandar este archivo a la papelera?",
+      description: `«${file.name}» se mueve a la papelera de tu Google Drive. Puedes recuperarlo desde ahí durante 30 días.`,
+      confirmLabel: "Mandar a la papelera",
+      tone: "danger",
+    });
+    if (!ok) return;
     setDeleting(file.id);
     const res = await trashMedia(postId, file.id);
     setDeleting(null);
@@ -202,6 +210,8 @@ export function MediaUploader({ postId, files, folderUrl }: { postId: string; fi
       <p className="mt-2 hidden text-xs text-muted-foreground md:block">
         También puedes arrastrar los archivos aquí. Se guardan en tu Google Drive, en la carpeta de esta publicación.
       </p>
+
+      {confirmDialog}
 
       {dragging && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-background/85 text-sm font-medium">

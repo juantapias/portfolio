@@ -80,7 +80,13 @@ export default async function QuotePage({ params }: PageProps<"/presupuestos/[id
         </form>
         <form action={deleteQuote}>
           <input type="hidden" name="id" value={quote.id} />
-          <ConfirmButton variant="danger" message={`¿Eliminar el presupuesto ${quote.number}?`}>Eliminar</ConfirmButton>
+          <ConfirmButton
+            variant="danger"
+            message={`¿Eliminar el presupuesto ${quote.number}?`}
+            description="El enlace que le enviaste al cliente dejará de funcionar. Esta acción no se puede deshacer."
+          >
+            Eliminar
+          </ConfirmButton>
         </form>
       </div>
     </>

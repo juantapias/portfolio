@@ -42,7 +42,13 @@ export default async function EditPostPage({ params }: PageProps<"/calendario/[i
           <input type="hidden" name="id" value={post.id} />
           <input type="hidden" name="month" value={month ?? ""} />
           <p className="text-sm text-muted-foreground">Elimina esta publicación del calendario. No toca nada en Instagram ni TikTok.</p>
-          <ConfirmButton variant="danger" message="¿Eliminar esta publicación del calendario?">Eliminar</ConfirmButton>
+          <ConfirmButton
+            variant="danger"
+            message="¿Eliminar esta publicación del calendario?"
+            description="Se borran el guion, el caption y el checklist. No toca nada en Instagram ni TikTok, y los archivos que subiste se quedan en tu Google Drive."
+          >
+            Eliminar
+          </ConfirmButton>
         </form>
       </Card>
     </>
