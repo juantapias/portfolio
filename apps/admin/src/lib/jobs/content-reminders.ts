@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
+import { folderUrl } from "@/lib/google/drive";
 import { notify } from "@/lib/notifications";
 import {
   DEFAULT_TIME,
@@ -46,6 +47,8 @@ export type ReminderPost = Pick<
   | "checklist"
   | "reminded_for"
   | "followup_for"
+  | "drive_folder_id"
+  | "media_count"
 >;
 
 /** Fecha y minuto del día en Colombia (UTC−5 todo el año, sin horario de verano) */
@@ -73,6 +76,14 @@ function readiness(p: ReminderPost) {
   if (todo.length > 5) out.push(`… y ${todo.length - 5} pendientes más`);
   return out;
 }
+
+/** Enlace a la carpeta de Drive (Telegram lo vuelve tocable; en el celular abre la app de Drive) */
+const driveLine = (p: ReminderPost) =>
+  p.drive_folder_id && p.media_count
+    ? `📁 ${p.media_count} archivo${p.media_count === 1 ? "" : "s"} en Drive: ${folderUrl(p.drive_folder_id)}`
+    : isStory(p.format)
+      ? "📁 Sin imágenes en Drive todavía"
+      : null;
 
 const when = (minutesUntil: number) =>
   minutesUntil > 1 ? `En ${minutesUntil} min` : minutesUntil >= -5 ? "Es hora" : `Hace ${-minutesUntil} min`;
@@ -110,7 +121,7 @@ export async function sendContentReminders(now = new Date()) {
   const { data, error } = await supabase
     .from("content_posts")
     .select(
-      "id, title, format, network, status, scheduled_date, scheduled_time, hook, caption, script, beats, hook_variants, checklist, reminded_for, followup_for",
+      "id, title, format, network, status, scheduled_date, scheduled_time, hook, caption, script, beats, hook_variants, checklist, reminded_for, followup_for, drive_folder_id, media_count",
     )
     .in("scheduled_date", [yesterday, today])
     .neq("status", "publicado");
@@ -127,6 +138,7 @@ export async function sendContentReminders(now = new Date()) {
       `${formatTime(`${effectiveTime(p)}:00`)}${p.scheduled_time ? "" : " (sin hora fija)"} · ${networkInfo(p.network).short}`,
       p.hook && p.hook !== p.title ? `Gancho: «${p.hook}»` : null,
       ...readiness(p),
+      driveLine(p),
       "Abre la ficha para copiar el caption y los hashtags.",
     ].filter(Boolean);
     await notify({
@@ -148,7 +160,8 @@ export async function sendContentReminders(now = new Date()) {
     const m = until(first);
     const lines = group.map((p) => {
       const missing = readiness(p);
-      return `• ${p.title}${missing.length ? `\n   ${missing.join("\n   ")}` : ""}`;
+      const drive = driveLine(p);
+      return `• ${p.title}${[...missing, ...(drive ? [drive] : [])].map((x) => `\n   ${x}`).join("")}`;
     });
     await notify({
       type: "contenido.historia",
