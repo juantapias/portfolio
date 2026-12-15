@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertCircle, Camera, ChevronLeft, ChevronRight, Clock, Lightbulb, Music2, Plus } from "lucide-react";
+import { AlertCircle, Camera, CheckCircle2, ChevronLeft, ChevronRight, Clock, FileDown, Lightbulb, Music2, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
@@ -41,7 +41,10 @@ const TONE_BAR: Record<Tone, string> = {
 
 export default async function CalendarPage({ searchParams }: PageProps<"/calendario">) {
   const today = todayISO();
-  const { year, month } = parseMonth((await searchParams).mes as string | undefined, today);
+  const params = await searchParams;
+  const { year, month } = parseMonth(params.mes as string | undefined, today);
+  const imported = Number(params.importadas ?? NaN);
+  const omitted = Number(params.omitidas ?? 0);
   const weeks = monthGrid(year, month);
   const from = weeks[0][0].iso;
   const to = weeks.at(-1)![6].iso;
@@ -80,6 +83,10 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         description={summary}
         actions={
           <>
+            <Link href="/calendario/importar" className={buttonClass("secondary")}>
+              <FileDown aria-hidden className="size-4" />
+              Importar plan
+            </Link>
             <Link href="/calendario/nuevo" className={buttonClass("secondary")}>
               <Lightbulb aria-hidden className="size-4" />
               Nueva idea
@@ -94,6 +101,15 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
       <Fab href={`/calendario/nuevo?fecha=${today}`} label="Programar" icon={Plus} />
 
       {error && <p className="mb-4 text-sm text-destructive">{error.message}</p>}
+      {Number.isFinite(imported) && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-xl bg-success/10 px-3.5 py-2.5 text-sm">
+          <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+          <span>
+            {imported === 0 ? "No se importó nada nuevo" : `${imported} publicaci${imported === 1 ? "ón importada" : "ones importadas"}`}
+            {omitted > 0 && ` · ${omitted} ya existía${omitted === 1 ? "" : "n"} y no se duplic${omitted === 1 ? "ó" : "aron"}`}.
+          </span>
+        </p>
+      )}
 
       <nav aria-label="Cambiar de mes" className="mb-4 flex items-center gap-2">
         <Link href={`/calendario?mes=${shiftMonth(year, month, -1)}`} className={buttonClass("ghost", "size-10 p-0 md:size-9")} aria-label="Mes anterior">

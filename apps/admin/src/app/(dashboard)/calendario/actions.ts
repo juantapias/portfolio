@@ -78,3 +78,69 @@ export async function setPostStatus(fd: FormData) {
   await supabase.from("content_posts").update({ status }).eq("id", id);
   revalidatePath("/calendario", "layout");
 }
+
+// ─── Importar un plan ──────────────────────────────────────────────
+
+export type ImportState = { error?: string };
+
+/** Crea las publicaciones marcadas en la vista previa. Omite las que ya existen (misma fecha y título). */
+export async function importPosts(_prev: ImportState, fd: FormData): Promise<ImportState> {
+  let rows: unknown;
+  try {
+    rows = JSON.parse(String(fd.get("rows") ?? "[]"));
+  } catch {
+    return { error: "No se pudo leer la vista previa. Vuelve a analizar el texto." };
+  }
+  if (!Array.isArray(rows) || rows.length === 0) return { error: "No hay publicaciones marcadas para importar." };
+  if (rows.length > 200) return { error: "Máximo 200 publicaciones por importación." };
+
+  const s = (v: unknown, max = 5000) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+  const posts = [];
+  for (const r of rows as Record<string, unknown>[]) {
+    const title = s(r.title, 200);
+    const date = s(r.date);
+    const validDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
+    const time = validDate && s(r.time) && /^\d{2}:\d{2}$/.test(String(r.time)) ? String(r.time) : null;
+    const status = oneOf(CONTENT_STATUSES, s(r.status)) ?? "idea";
+    if (!title) continue;
+    posts.push({
+      title,
+      network: oneOf(CONTENT_NETWORKS, s(r.network)) ?? "ambas",
+      format: oneOf(CONTENT_FORMATS, s(r.format)) ?? "reel",
+      pillar: oneOf(CONTENT_PILLARS, s(r.pillar)),
+      // Sin fecha no puede estar programada ni publicada
+      status: !validDate && ["programado", "publicado"].includes(status) ? "idea" : status,
+      scheduled_date: validDate,
+      scheduled_time: time,
+      hook: s(r.hook, 500),
+      script: s(r.script),
+      caption: s(r.caption),
+    });
+  }
+  if (posts.length === 0) return { error: "Ninguna fila tiene título." };
+
+  const supabase = await createClient();
+  // Evita duplicados si pegas el mismo plan dos veces
+  const dates = [...new Set(posts.map((p) => p.scheduled_date).filter(Boolean))] as string[];
+  const [{ data: dated }, { data: ideas }] = await Promise.all([
+    dates.length
+      ? supabase.from("content_posts").select("title, scheduled_date").in("scheduled_date", dates)
+      : Promise.resolve({ data: [] as { title: string; scheduled_date: string | null }[] }),
+    supabase.from("content_posts").select("title, scheduled_date").is("scheduled_date", null),
+  ]);
+  const existing = [...(dated ?? []), ...(ideas ?? [])];
+  const key = (t: string, d: string | null) => `${d ?? ""}|${t.toLowerCase()}`;
+  const seen = new Set(existing.map((e) => key(e.title, e.scheduled_date)));
+  const fresh = posts.filter((p) => !seen.has(key(p.title, p.scheduled_date)) && (seen.add(key(p.title, p.scheduled_date)), true));
+  const skipped = posts.length - fresh.length;
+
+  if (fresh.length) {
+    const { error } = await supabase.from("content_posts").insert(fresh);
+    if (error) return { error: error.message };
+  }
+
+  revalidatePath("/calendario", "layout");
+  const first = fresh.map((p) => p.scheduled_date).filter(Boolean).sort()[0] ?? posts.map((p) => p.scheduled_date).filter(Boolean).sort()[0];
+  const qs = new URLSearchParams({ importadas: String(fresh.length), ...(skipped && { omitidas: String(skipped) }), ...(first && { mes: first.slice(0, 7) }) });
+  redirect(`/calendario?${qs}`);
+}
