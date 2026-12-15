@@ -2,7 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Camera, Music2 } from "lucide-react";
+import { AlertTriangle, Camera, FileText, Music2, Upload } from "lucide-react";
 import { Button, Field, FormError, Select, Textarea, buttonClass } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
 import { FormActions } from "@/components/ui/mobile";
@@ -24,6 +24,29 @@ export function ImportForm({ today }: { today: string }) {
   // Filas desmarcadas a mano (por índice); se reinicia al cambiar el texto
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
 
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  /** Lee un .csv/.tsv/.txt y lo pone en el cuadro (la vista previa se recalcula sola) */
+  async function loadFile(file: File | undefined) {
+    setFileError(null);
+    if (!file) return;
+    if (!/\.(csv|tsv|txt|md)$/i.test(file.name)) return setFileError("Sube un archivo .csv, .tsv o .txt.");
+    if (file.size > 1_000_000) return setFileError("El archivo pesa más de 1 MB: divídelo en partes.");
+    const bytes = await file.arrayBuffer();
+    // Excel en español a veces guarda en Windows-1252: si no es UTF-8 válido, se lee así (tildes y ñ intactas)
+    let content: string;
+    try {
+      content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      content = new TextDecoder("windows-1252").decode(bytes);
+    }
+    setText(content.replace(/^﻿/, ""));
+    setToggled({});
+    setFileName(file.name);
+  }
+
   const rows = useMemo(() => parseContentPlan(text, { today, network }), [text, today, network]);
   const included = (r: ImportRow, i: number) => toggled[i] ?? r.include;
   const selected = rows.filter(included);
@@ -31,19 +54,70 @@ export function ImportForm({ today }: { today: string }) {
   return (
     <form action={action} className="space-y-6">
       <div className="grid gap-4 md:grid-cols-[1fr_14rem]">
-        <Field label="Pega tu plan" hint="El plan semanal, una tabla copiada de Excel o Google Sheets (con encabezados), o líneas como «16/12 7pm Reel: título».">
-          <Textarea
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setToggled({});
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="plan-text" className="text-sm font-medium">Pega tu plan o sube un archivo</label>
+            <label className={buttonClass("secondary", "h-9 cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/25")}>
+              <Upload aria-hidden className="size-4" />
+              Subir CSV
+              <input
+                type="file"
+                accept=".csv,.tsv,.txt,.md,text/csv,text/plain"
+                className="sr-only"
+                onChange={(e) => {
+                  loadFile(e.target.files?.[0]);
+                  e.target.value = ""; // permite volver a subir el mismo archivo
+                }}
+              />
+            </label>
+          </div>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
             }}
-            rows={10}
-            placeholder={EXAMPLE}
-            className="font-mono text-sm md:text-xs"
-            spellCheck={false}
-          />
-        </Field>
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              loadFile(e.dataTransfer.files?.[0]);
+            }}
+            className={cn("relative rounded-xl", dragging && "ring-3 ring-primary/40")}
+          >
+            <Textarea
+              id="plan-text"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setToggled({});
+                setFileName(null);
+              }}
+              rows={10}
+              placeholder={EXAMPLE}
+              className="font-mono text-sm md:text-xs"
+              spellCheck={false}
+            />
+            {dragging && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-background/85 text-sm font-medium">
+                Suelta el archivo aquí
+              </div>
+            )}
+          </div>
+          {fileError ? (
+            <p role="alert" className="text-xs text-destructive">{fileError}</p>
+          ) : (
+            <span className="block text-xs text-muted-foreground">
+              {fileName ? (
+                <>
+                  <FileText aria-hidden className="mr-1 inline size-3.5" />
+                  Cargado: <span className="font-medium text-foreground">{fileName}</span>. Revisa la vista previa.
+                </>
+              ) : (
+                "CSV de Excel o Google Sheets (con encabezados), el plan semanal o líneas como «16/12 7pm Reel: título». También puedes arrastrar el archivo al cuadro."
+              )}
+            </span>
+          )}
+        </div>
         <Field label="Red por defecto" hint="Para las filas que no dicen en qué red van">
           <Select value={network} onChange={(e) => setNetwork(e.target.value as ContentNetwork)}>
             {CONTENT_NETWORKS.map((n) => (
