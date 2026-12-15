@@ -15,7 +15,7 @@ async function loadPost(postId: string) {
   if (!auth?.claims) throw new Error("Tu sesión expiró. Vuelve a entrar.");
   const { data } = await supabase
     .from("content_posts")
-    .select("id, title, scheduled_date, drive_folder_id")
+    .select("id, title, format, scheduled_date, drive_folder_id")
     .eq("id", postId)
     .maybeSingle();
   if (!data) throw new Error("No se encontró la publicación.");

@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { syncPostFolder } from "@/lib/google/drive";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CONTENT_FORMATS, CONTENT_NETWORKS, CONTENT_PILLARS, CONTENT_STATUSES, DEFAULT_TIME, pendingVariables, statusRank, type ChecklistItem } from "@/lib/content";
@@ -78,6 +80,8 @@ export async function savePost(_prev: FormState, fd: FormData): Promise<FormStat
     ? await supabase.from("content_posts").update(post).eq("id", id)
     : await supabase.from("content_posts").insert(post);
   if (error) return { error: error.message };
+  // Si ya tiene carpeta en Drive, se mueve/renombra según la nueva fecha, título o formato
+  if (id) after(() => syncPostFolder(id));
 
   revalidatePath("/calendario", "layout");
   // Al editar, volver a la ficha; al crear, al mes de la publicación (o al banco de ideas)
@@ -282,6 +286,7 @@ export async function movePost(id: string, date: string | null): Promise<FormSta
 
   const { error } = await supabase.from("content_posts").update(update).eq("id", id);
   if (error) return { error: error.message };
+  after(() => syncPostFolder(id));
   revalidatePath("/calendario", "layout");
   return {};
 }

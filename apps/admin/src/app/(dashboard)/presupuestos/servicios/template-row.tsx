@@ -35,7 +35,11 @@ export function TemplateRow({ template }: { template: ServiceTemplate }) {
         <Button variant="secondary" className="sm:border-transparent sm:bg-transparent" onClick={() => setEditing(true)}>Editar</Button>
         <form action={deleteTemplate}>
           <input type="hidden" name="id" value={template.id} />
-          <ConfirmButton variant="danger" message={`¿Eliminar «${template.name}»? Los presupuestos existentes no cambian.`}>
+          <ConfirmButton
+            variant="danger"
+            message={`¿Eliminar «${template.name}»?`}
+            description="Deja de aparecer al armar presupuestos nuevos. Los presupuestos que ya lo usan no cambian."
+          >
             Eliminar
           </ConfirmButton>
         </form>

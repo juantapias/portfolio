@@ -30,7 +30,13 @@ export default async function EditLeadPage({ params }: PageProps<"/crm/[id]/edit
           <p className="text-sm text-muted-foreground">
             Elimina el lead y su historial. Sus presupuestos se conservan, sin cliente asociado.
           </p>
-          <ConfirmButton variant="danger" message="¿Eliminar este lead y todo su historial?">Eliminar lead</ConfirmButton>
+          <ConfirmButton
+            variant="danger"
+            message="¿Eliminar este lead y todo su historial?"
+            description="Se borran sus datos, notas y seguimientos. Esta acción no se puede deshacer."
+          >
+            Eliminar lead
+          </ConfirmButton>
         </form>
       </Card>
     </>

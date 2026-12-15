@@ -28,7 +28,7 @@ const TIKTOK_MESSAGES: Record<string, { tone: "green" | "red"; text: string }> =
 };
 
 const DRIVE_MESSAGES: Record<string, { tone: "green" | "red"; text: string }> = {
-  conectado: { tone: "green", text: "Google Drive quedó conectado. Las imágenes del calendario se guardarán en «Tapias · Contenido»." },
+  conectado: { tone: "green", text: "Google Drive quedó conectado. Las imágenes del calendario se guardarán en la carpeta «tapias.dev» (Historias y Posts)." },
   cancelado: { tone: "red", text: "Cancelaste la autorización en Google." },
   "estado-invalido": { tone: "red", text: "La solicitud expiró o no es válida. Vuelve a intentarlo." },
   "sin-credenciales": { tone: "red", text: "Faltan las credenciales de Google (GOOGLE_OAUTH_CLIENT_ID / SECRET)." },
@@ -141,7 +141,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/ajustes
                     <>
                       {" · "}
                       <a href={folderUrl(drive.settings.root_folder_id)} target="_blank" rel="noreferrer" className="text-brand hover:underline">
-                        abrir «Tapias · Contenido»
+                        abrir «tapias.dev»
                       </a>
                     </>
                   )}
@@ -155,7 +155,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/ajustes
                 {drive && <Badge tone="green">Conectado</Badge>}
                 {drive && (
                   <form action={disconnectGoogleDrive} className="ml-auto sm:ml-0">
-                    <ConfirmButton variant="ghost" message="¿Desconectar Google Drive? Tus archivos se quedan en Drive; solo dejarás de verlos y subirlos desde el admin.">
+                    <ConfirmButton
+                      variant="ghost"
+                      message="¿Desconectar Google Drive?"
+                      description="Tus archivos se quedan en la carpeta «tapias.dev» de tu Drive; solo dejarás de verlos y subirlos desde el admin. Puedes volver a conectarlo cuando quieras."
+                    >
                       Desconectar
                     </ConfirmButton>
                   </form>

@@ -6,7 +6,7 @@ import { DriveAuthError, folderUrl, getDriveConnection, isDriveConfigured, listF
 import { MediaUploader } from "./media-uploader";
 
 const TITLE = "Imágenes y videos";
-const INFO = "Se guardan en tu Google Drive («Tapias · Contenido»), así los tienes en el celular para publicar.";
+const INFO = "Se guardan en tu Google Drive («tapias.dev», separadas en Historias y Posts), así los tienes en el celular para publicar.";
 
 /** Archivos de la publicación en Google Drive (se carga aparte para no frenar la ficha) */
 export async function MediaCard({ post }: { post: { id: string; drive_folder_id: string | null } }) {
