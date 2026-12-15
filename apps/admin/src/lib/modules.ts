@@ -1,6 +1,7 @@
 import {
   Bell,
   BriefcaseBusiness,
+  CalendarDays,
   ChartLine,
   FileText,
   Funnel,
@@ -23,6 +24,7 @@ export type ModuleKey =
   | "analitica"
   | "conversion"
   | "redes"
+  | "calendario"
   | "notificaciones"
   | "ajustes";
 
@@ -154,6 +156,16 @@ export const modules: AdminModule[] = [
       "Top publicaciones por engagement",
       "Tráfico que llega a la web desde cada red",
     ],
+  },
+  {
+    key: "calendario",
+    icon: CalendarDays,
+    group: "Marketing",
+    href: "/calendario",
+    label: "Calendario",
+    description: "Qué publicas en Instagram y TikTok, y cuándo.",
+    source: "Supabase",
+    planned: [],
   },
   {
     key: "notificaciones",

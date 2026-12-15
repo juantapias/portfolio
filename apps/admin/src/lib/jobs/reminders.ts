@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getConnection, isTikTokConfigured } from "@/lib/social/tiktok";
 import { notify } from "@/lib/notifications";
 import { formatDate, todayISO } from "@/lib/format";
+import { contentStatus, countFormat, formatLabel, formatTime, isStory, joinList, networkInfo, pendingVariables, type ChecklistItem } from "@/lib/content";
 
 /** Avisos de la mañana: seguimientos del día, presupuestos que vencen mañana y conexiones por vencer. */
 export async function sendDailyReminders() {
@@ -32,6 +33,55 @@ export async function sendDailyReminders() {
       data: { lead_ids: due.map((l) => l.id) },
     });
     sent.push("seguimiento.hoy");
+  }
+
+  // ─── Contenido: posts e historias de hoy + lo de mañana que aún no está listo
+  const { data: content } = await supabase
+    .from("content_posts")
+    .select("id, title, format, network, status, scheduled_date, scheduled_time, hook, caption, script, beats, hook_variants, checklist")
+    .in("scheduled_date", [today, tomorrow])
+    .neq("status", "publicado")
+    .order("scheduled_time", { nullsFirst: false });
+  const todays = (content ?? []).filter((p) => p.scheduled_date === today);
+  const unready = (content ?? []).filter((p) => p.scheduled_date === tomorrow && ["idea", "guion"].includes(p.status));
+  if (todays.length || unready.length) {
+    const line = (p: (typeof todays)[number]) => {
+      const pending = ["idea", "guion"].includes(p.status) ? ` · ⚠️ aún en ${contentStatus(p.status).label.toLowerCase()}` : "";
+      const vars = pendingVariables(p);
+      const todo = ((p.checklist ?? []) as ChecklistItem[]).filter((c) => !c.hecho).length;
+      const extra = [
+        vars.length && `⚠️ ${vars.length} variable${vars.length === 1 ? "" : "s"} sin llenar`,
+        todo && `☐ ${todo} pendiente${todo === 1 ? "" : "s"} antes de publicar`,
+      ]
+        .filter(Boolean)
+        .map((x) => `\n   ${x}`)
+        .join("");
+      return `• ${formatTime(p.scheduled_time) ?? "Sin hora"} · ${formatLabel(p.format)} (${networkInfo(p.network).short}): ${p.title}${pending}${extra}`;
+    };
+    const feed = todays.filter((p) => !isStory(p.format));
+    const stories = todays.filter((p) => isStory(p.format));
+    const sections = [
+      feed.length && `📲 Posts\n${feed.map(line).join("\n")}`,
+      stories.length && `⭕ Historias\n${stories.map(line).join("\n")}`,
+      unready.length &&
+        `🗓️ Mañana, aún sin terminar\n${unready.map((p) => `• ${formatLabel(p.format)}: ${p.title} (${contentStatus(p.status).label.toLowerCase()})`).join("\n")}`,
+    ].filter(Boolean);
+
+    // «Hoy: 1 reel, 1 carrusel y 3 historias»
+    const counts = new Map<string, number>();
+    for (const p of todays) counts.set(p.format, (counts.get(p.format) ?? 0) + 1);
+    const title = todays.length
+      ? `Hoy: ${joinList([...counts].sort(([a], [b]) => Number(isStory(a)) - Number(isStory(b))).map(([f, n]) => countFormat(f, n)))}`
+      : `Mañana tienes ${unready.length === 1 ? "1 pieza sin terminar" : `${unready.length} piezas sin terminar`}`;
+
+    await notify({
+      type: "contenido.hoy",
+      title,
+      body: sections.join("\n\n"),
+      link: `/calendario?mes=${(todays.length ? today : tomorrow).slice(0, 7)}`,
+      data: { post_ids: todays.map((p) => p.id), tomorrow_ids: unready.map((p) => p.id) },
+    });
+    sent.push("contenido.hoy");
   }
 
   // ─── Presupuestos enviados que vencen mañana

@@ -7,6 +7,10 @@ export const NOTIFICATION_TYPES = {
   "lead.nuevo": { label: "Lead nuevo", description: "Alguien envió el formulario de la web", icon: "🔔" },
   "presupuesto.visto": { label: "Presupuesto visto", description: "Un cliente abrió el enlace de su presupuesto", icon: "👀" },
   "seguimiento.hoy": { label: "Seguimientos del día", description: "Resumen de las 6 a. m. con los leads a contactar", icon: "📋" },
+  "contenido.hoy": { label: "Contenido del día", description: "Resumen de las 6 a. m.: posts e historias de hoy y lo que falta preparar para mañana", icon: "🎬" },
+  "contenido.post": { label: "Post por publicar", description: "30 min antes de un reel, carrusel, foto o directo, con el gancho y lo que falta", icon: "📲" },
+  "contenido.historia": { label: "Historias por subir", description: "Antes de la hora de tus historias (las que no tienen hora, a las 12 m.)", icon: "⭕" },
+  "contenido.pendiente": { label: "¿Ya lo publicaste?", description: "2 horas después de la hora, si sigue sin marcarse como publicado", icon: "⏰" },
   "presupuesto.vence": { label: "Presupuesto por vencer", description: "Un presupuesto enviado vence mañana", icon: "⏳" },
   "sistema.error": { label: "Problemas de conexión", description: "Falló la sincronización con Instagram o TikTok, o una conexión está por vencer", icon: "⚠️" },
 } as const;
