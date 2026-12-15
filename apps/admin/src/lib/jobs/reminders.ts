@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { getConnection, isTikTokConfigured } from "@/lib/social/tiktok";
 import { notify } from "@/lib/notifications";
 import { formatDate, todayISO } from "@/lib/format";
+import { contentStatus, formatLabel, formatTime, networkInfo } from "@/lib/content";
 
 /** Avisos de la mañana: seguimientos del día, presupuestos que vencen mañana y conexiones por vencer. */
 export async function sendDailyReminders() {
@@ -32,6 +33,28 @@ export async function sendDailyReminders() {
       data: { lead_ids: due.map((l) => l.id) },
     });
     sent.push("seguimiento.hoy");
+  }
+
+  // ─── Publicaciones de hoy (calendario de contenido) que aún no están publicadas
+  const { data: posts } = await supabase
+    .from("content_posts")
+    .select("id, title, format, network, status, scheduled_time")
+    .eq("scheduled_date", today)
+    .neq("status", "publicado")
+    .order("scheduled_time", { nullsFirst: false });
+  if (posts?.length) {
+    const lines = posts.map((p) => {
+      const pending = ["idea", "guion"].includes(p.status) ? ` · ⚠️ aún en ${contentStatus(p.status).label.toLowerCase()}` : "";
+      return `• ${formatTime(p.scheduled_time) ?? "Sin hora"} · ${formatLabel(p.format)} (${networkInfo(p.network).short}): ${p.title}${pending}`;
+    });
+    await notify({
+      type: "contenido.hoy",
+      title: posts.length === 1 ? "Hoy publicas 1 pieza" : `Hoy publicas ${posts.length} piezas`,
+      body: lines.join("\n"),
+      link: `/calendario?mes=${today.slice(0, 7)}`,
+      data: { post_ids: posts.map((p) => p.id) },
+    });
+    sent.push("contenido.hoy");
   }
 
   // ─── Presupuestos enviados que vencen mañana
