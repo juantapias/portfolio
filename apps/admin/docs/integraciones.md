@@ -154,6 +154,19 @@ Instagram (y TikTok cuando se conecte) se guardan como snapshots. `apps/admin/ve
   2. guarda los seguidores y las métricas del día en `social_metrics_daily`;
   3. actualiza las métricas de las publicaciones recientes en `social_posts`.
 
+### Recordatorios del calendario (Supabase pg_cron, cada 10 min)
+
+Los avisos con hora (30 min antes de un post o de las historias, y «¿ya lo publicaste?» 2 h después)
+necesitan correr más seguido de lo que permite Vercel Hobby. Los dispara **Supabase**:
+`pg_cron` llama a `GET /api/cron/content` cada 10 minutos con `pg_net` (migración `0009`).
+
+- El `CRON_SECRET` se guarda en **Vault**, no en la migración:
+  `select vault.create_secret('<CRON_SECRET>', 'cron_secret');`
+- Ver las últimas ejecuciones: `select * from cron.job_run_details order by start_time desc limit 10;`
+  y las respuestas HTTP: `select status_code, content from net._http_response order by created desc limit 10;`
+- Pausar: `select cron.unschedule('content-reminders');` (volver a activar: correr de nuevo la migración).
+- Cada publicación guarda para qué horario ya avisó (`reminded_for`, `followup_for`): si la mueves, el aviso vuelve a salir.
+
 ---
 
 ## 5. Atribución de leads (para la tasa de conversión)

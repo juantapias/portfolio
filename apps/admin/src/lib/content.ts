@@ -81,6 +81,9 @@ export interface ContentPost {
   checklist: ChecklistItem[];
   caption_tiktok: string | null;
   raw: Record<string, unknown> | null;
+  /** Recordatorios ya enviados para «AAAA-MM-DD HH:MM» (se repiten si cambia el horario) */
+  reminded_for?: string | null;
+  followup_for?: string | null;
 }
 
 export interface HookVariant {
@@ -106,6 +109,27 @@ export function pendingVariables(p: Partial<Pick<ContentPost, "title" | "hook" |
   ].join("\n");
   return [...new Set(text.match(/\{\{[^{}]*\}\}/g) ?? [])];
 }
+
+/** Formatos que no son historias (reel, carrusel, foto, directo): «posts» */
+export const isStory = (format: string) => format === "historia";
+
+const FORMAT_NOUNS: Record<string, [string, string]> = {
+  reel: ["reel", "reels"],
+  carrusel: ["carrusel", "carruseles"],
+  historia: ["historia", "historias"],
+  post: ["foto", "fotos"],
+  live: ["directo", "directos"],
+};
+
+/** «1 reel», «2 carruseles», «3 historias» */
+export function countFormat(format: string, n: number) {
+  const [one, many] = FORMAT_NOUNS[format] ?? [format, format];
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Une con comas y «y»: ["a","b","c"] → "a, b y c" */
+export const joinList = (items: string[]) =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
 
 /** Orden de los estados, para no retroceder uno al reimportar */
 export const statusRank = (s: string) => CONTENT_STATUSES.findIndex((x) => x.value === s);
