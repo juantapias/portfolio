@@ -137,6 +137,39 @@ Ajustes → "Conectar TikTok"
 
 ---
 
+## 3b. Google Drive (imágenes y videos del calendario)
+
+Las imágenes de las historias y los videos se guardan en **tu** Google Drive, en
+`Tapias · Contenido / AAAA-MM / AAAA-MM-DD · título`, para abrirlos desde el celular.
+Se suben directo del navegador a Drive (subida reanudable), sin pasar por Vercel.
+
+No sirve la cuenta de servicio de GA4: las cuentas de servicio no tienen cuota en un Drive
+personal. Se usa un cliente OAuth en el mismo proyecto de Google Cloud (`admin-tapias-dev`):
+
+1. **APIs y servicios → Biblioteca:** habilita **Google Drive API**.
+2. **Pantalla de consentimiento de OAuth** (Google Auth Platform):
+   - Tipo **Externo**, nombre «Tapias Admin», tu correo como soporte y contacto.
+   - **Acceso a los datos → Agregar permisos:** `.../auth/drive.file`, `openid` y `.../auth/userinfo.email`
+     (todos «no sensibles»: Google no pide revisión).
+   - **Público → Publicar app** («En producción»). En «Prueba», Google invalida el acceso a los 7 días.
+3. **Clientes → Crear cliente** → «Aplicación web»:
+   - Orígenes autorizados de JavaScript: `http://localhost:3000` y `https://admin.juantapias.dev`
+   - URIs de redireccionamiento autorizados:
+     `http://localhost:3000/api/integrations/google-drive/callback` y
+     `https://admin.juantapias.dev/api/integrations/google-drive/callback`
+4. Copia el ID y el secreto a `GOOGLE_OAUTH_CLIENT_ID` y `GOOGLE_OAUTH_CLIENT_SECRET`
+   (en `.env.local` y en Vercel como *Sensitive*).
+5. En el admin: **Ajustes → Integraciones → Conectar Google Drive** (migración `0010` aplicada).
+
+Al conectar, Google mostrará «Google no verificó esta app» mientras no hagas la verificación de
+marca: entra en «Configuración avanzada → Ir a Tapias Admin». Es tu propia app.
+
+- **Permiso `drive.file`:** el admin solo ve las carpetas y archivos que él mismo creó; no puede leer el resto de tu Drive.
+- **Desconectar** (Ajustes) revoca el acceso en Google; los archivos se quedan en tu Drive.
+- Borrar desde el admin manda el archivo a la **papelera** de Drive (recuperable 30 días).
+
+---
+
 ## 4. Sincronización diaria (Vercel Cron)
 
 Instagram (y TikTok cuando se conecte) se guardan como snapshots. `apps/admin/vercel.json`:

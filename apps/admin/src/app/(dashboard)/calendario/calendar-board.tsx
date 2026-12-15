@@ -2,7 +2,7 @@
 
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { AlertCircle, GripVertical, Lightbulb, Plus } from "lucide-react";
+import { AlertCircle, GripVertical, Lightbulb, Paperclip, Plus } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DEFAULT_TIME, byTime, contentStatus, dayLabel, formatTime, pillarLabel, type ContentPost } from "@/lib/content";
@@ -247,6 +247,12 @@ function PostChip({
         <FormatTag format={p.format} compact />
         {late && <AlertCircle aria-label="Atrasada" className="size-3 text-destructive" />}
         <span className="truncate tabular-nums">{formatTime(p.scheduled_time) ?? "Sin hora"}</span>
+        {!!p.media_count && (
+          <span className="inline-flex shrink-0 items-center" title={`${p.media_count} archivo${p.media_count === 1 ? "" : "s"} en Drive`}>
+            <Paperclip aria-hidden className="size-3" />
+            <span className="sr-only">{p.media_count} archivos en Drive</span>
+          </span>
+        )}
         <NetworkIcons network={p.network} className="ml-auto" />
       </span>
       <span className="line-clamp-2 leading-snug font-medium">{p.title}</span>

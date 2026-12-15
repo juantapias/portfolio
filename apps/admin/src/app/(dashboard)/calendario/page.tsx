@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock, FileDown, Lightbulb, Plus } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Clock, FileDown, Lightbulb, Paperclip, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -196,6 +196,12 @@ function PostRow({ post: p, today }: { post: ContentPost; today: string }) {
         <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <FormatTag format={p.format} className="font-medium text-foreground" />
           <NetworkIcons network={p.network} />
+          {!!p.media_count && (
+            <span className="inline-flex items-center gap-0.5" title="Archivos en Drive">
+              <Paperclip aria-hidden className="size-3.5" />
+              {p.media_count}
+            </span>
+          )}
           <Badge tone={st.tone}>{st.label}</Badge>
           {late && <span className="font-medium text-destructive">Atrasada</span>}
         </span>

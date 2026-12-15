@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowUpRight, Clapperboard, ListChecks, MessageSquareText, Pencil, Quote, Target, Video } from "lucide-react";
@@ -14,10 +15,12 @@ import {
   formatTime,
   networkInfo,
   pendingVariables,
+  isStory,
   pillarLabel,
   type ContentPost,
 } from "@/lib/content";
 import { Checklist, CopyButton, StatusControl } from "./post-controls";
+import { MediaCard, MediaCardSkeleton } from "./media-card";
 
 export async function generateMetadata({ params }: PageProps<"/calendario/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -105,6 +108,11 @@ export default async function PostPage({ params }: PageProps<"/calendario/[id]">
   // Si hay beats, el guion completo es el respaldo; si no, el guion es el contenido principal
   const structured = beats.length > 0 || variants.length > 0;
   const captionFull = [post.caption, hashtags.join(" ")].filter(Boolean).join("\n\n");
+  const media = (
+    <Suspense fallback={<MediaCardSkeleton />}>
+      <MediaCard post={{ id: post.id, drive_folder_id: post.drive_folder_id ?? null }} />
+    </Suspense>
+  );
   const episode = [post.series, post.episode ? `ep. ${post.episode}` : null].filter(Boolean).join(" · ");
 
   return (
@@ -150,6 +158,8 @@ export default async function PostPage({ params }: PageProps<"/calendario/[id]">
             </Card>
           )}
 
+          {isStory(post.format) && media}
+
           {(post.hook || variants.length > 0) && (
             <Card title="Gancho" icon={Quote}>
               {post.hook && (
@@ -172,6 +182,8 @@ export default async function PostPage({ params }: PageProps<"/calendario/[id]">
               {post.hook_notes && <Markdown className="mt-4 text-muted-foreground">{post.hook_notes}</Markdown>}
             </Card>
           )}
+
+          {!isStory(post.format) && media}
 
           {beats.length > 0 && (
             <Card title={post.duration ? `Guion · ${post.duration}` : "Guion"} icon={Clapperboard}>

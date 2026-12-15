@@ -84,6 +84,9 @@ export interface ContentPost {
   /** Recordatorios ya enviados para «AAAA-MM-DD HH:MM» (se repiten si cambia el horario) */
   reminded_for?: string | null;
   followup_for?: string | null;
+  /** Carpeta de la publicación en Google Drive y cuántos archivos tiene */
+  drive_folder_id?: string | null;
+  media_count?: number;
 }
 
 export interface HookVariant {

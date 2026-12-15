@@ -6,6 +6,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProfileForm } from "./profile-form";
 import { isGoogleConfigured } from "@/lib/google/client";
+import { folderUrl, getDriveConnection, isDriveConfigured } from "@/lib/google/drive";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { disconnectGoogleDrive } from "./drive-actions";
 import { isInstagramConfigured } from "@/lib/social/instagram";
 import { getConnection, isTikTokConfigured } from "@/lib/social/tiktok";
 import { buttonClass } from "@/components/ui/form";
@@ -24,17 +27,31 @@ const TIKTOK_MESSAGES: Record<string, { tone: "green" | "red"; text: string }> =
   error: { tone: "red", text: "TikTok rechazó la conexión. Revisa que tu cuenta sea usuario de prueba del Sandbox." },
 };
 
+const DRIVE_MESSAGES: Record<string, { tone: "green" | "red"; text: string }> = {
+  conectado: { tone: "green", text: "Google Drive quedó conectado. Las imágenes del calendario se guardarán en «Tapias · Contenido»." },
+  cancelado: { tone: "red", text: "Cancelaste la autorización en Google." },
+  "estado-invalido": { tone: "red", text: "La solicitud expiró o no es válida. Vuelve a intentarlo." },
+  "sin-credenciales": { tone: "red", text: "Faltan las credenciales de Google (GOOGLE_OAUTH_CLIENT_ID / SECRET)." },
+  error: { tone: "red", text: "Google rechazó la conexión. Revisa que concediste el permiso de Drive e inténtalo de nuevo." },
+};
+
 export default async function SettingsPage({ searchParams }: PageProps<"/ajustes">) {
-  const { tiktok: tiktokStatus } = await searchParams;
+  const { tiktok: tiktokStatus, drive: driveStatus } = await searchParams;
   const supabase = await createClient();
-  const [profile, tiktok, { data: settings }] = await Promise.all([
+  const [profile, tiktok, { data: settings }, drive] = await Promise.all([
     getBusinessProfile(supabase),
     isTikTokConfigured() ? getConnection() : Promise.resolve(null),
     supabase.from("notification_settings").select("type, telegram"),
+    isDriveConfigured() ? getDriveConnection() : Promise.resolve(null),
   ]);
   const telegramOff = new Set((settings ?? []).filter((s) => s.telegram === false).map((s) => s.type as string));
   const telegram = isTelegramConfigured();
-  const message = typeof tiktokStatus === "string" ? TIKTOK_MESSAGES[tiktokStatus] : undefined;
+  const message =
+    typeof driveStatus === "string"
+      ? DRIVE_MESSAGES[driveStatus]
+      : typeof tiktokStatus === "string"
+        ? TIKTOK_MESSAGES[tiktokStatus]
+        : undefined;
 
   return (
     <>
@@ -74,7 +91,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/ajustes
         <p className="mt-3 text-xs text-muted-foreground">Todas quedan siempre en la campana de Notificaciones; aquí eliges cuáles llegan también a Telegram.</p>
       </Card>
 
-      <Card title="Integraciones">
+      <Card title="Integraciones" className="scroll-mt-24">
+        <div id="integraciones" />
         {message && (
           <p
             role="status"
@@ -109,6 +127,41 @@ export default async function SettingsPage({ searchParams }: PageProps<"/ajustes
                 {tiktok && <Badge tone="green">Conectado</Badge>}
                 <a href="/api/integrations/tiktok/connect" className={buttonClass(tiktok ? "secondary" : "primary", "ml-auto h-11 sm:ml-0 sm:h-9")}>
                   {tiktok ? "Reconectar" : "Conectar TikTok"}
+                </a>
+              </span>
+            )}
+          </li>
+          <li className="flex flex-wrap items-center justify-between gap-4 py-3">
+            <span>
+              Google Drive <span className="text-muted-foreground">· imágenes y videos del calendario</span>
+              {drive && (
+                <span className="block text-xs text-muted-foreground">
+                  {drive.account_name ?? "cuenta conectada"} · desde {formatDate(drive.connected_at)}
+                  {drive.settings?.root_folder_id && (
+                    <>
+                      {" · "}
+                      <a href={folderUrl(drive.settings.root_folder_id)} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+                        abrir «Tapias · Contenido»
+                      </a>
+                    </>
+                  )}
+                </span>
+              )}
+            </span>
+            {!isDriveConfigured() ? (
+              <Badge tone="neutral">Sin credenciales</Badge>
+            ) : (
+              <span className="flex w-full items-center gap-2 sm:w-auto">
+                {drive && <Badge tone="green">Conectado</Badge>}
+                {drive && (
+                  <form action={disconnectGoogleDrive} className="ml-auto sm:ml-0">
+                    <ConfirmButton variant="ghost" message="¿Desconectar Google Drive? Tus archivos se quedan en Drive; solo dejarás de verlos y subirlos desde el admin.">
+                      Desconectar
+                    </ConfirmButton>
+                  </form>
+                )}
+                <a href="/api/integrations/google-drive/connect" className={buttonClass(drive ? "secondary" : "primary", drive ? "h-11 sm:h-9" : "ml-auto h-11 sm:ml-0 sm:h-9")}>
+                  {drive ? "Reconectar" : "Conectar Google Drive"}
                 </a>
               </span>
             )}
