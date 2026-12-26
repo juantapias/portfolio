@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Images } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DriveAuthError, folderUrl, getDriveConnection, isDriveConfigured, listFolder, type DriveFile } from "@/lib/google/drive";
+import { GoogleAuthError } from "@/lib/google/oauth";
+import { folderUrl, getDriveConnection, isDriveConfigured, listFolder, type DriveFile } from "@/lib/google/drive";
 import { MediaUploader } from "./media-uploader";
 
 const TITLE = "Imágenes y videos";
@@ -27,7 +28,7 @@ export async function MediaCard({ post }: { post: { id: string; drive_folder_id:
     try {
       files = await listFolder(post.drive_folder_id);
     } catch (e) {
-      error = e instanceof DriveAuthError ? e.message : `No se pudo leer la carpeta de Drive: ${(e as Error).message}`;
+      error = e instanceof GoogleAuthError ? e.message : `No se pudo leer la carpeta de Drive: ${(e as Error).message}`;
     }
   }
 

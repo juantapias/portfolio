@@ -2,6 +2,7 @@
 import { IconBrandWhatsapp } from '@tabler/icons-react'
 import { socials } from '../../data/technologies'
 import { useTranslations } from '../../utils/i18n'
+import { CALL_PATHS } from '../../utils/routes'
 
 const locale = Astro.currentLocale as 'es' | 'en'
 const t = useTranslations(locale)
@@ -25,6 +26,7 @@ const t = useTranslations(locale)
     </a>
 
     <div class='mt-12 md:mt-16 flex flex-col sm:flex-row gap-3 footer-reveal'>
+      <a href={CALL_PATHS[locale]} class='btn primary'>{t('Footer.call')}</a>
       <a href='mailto:hola@juantapias.dev' class='btn default arrow'>
         <span class='break-all'>hola@juantapias.dev</span>
         <span class='btn-arrow-icon' aria-hidden='true'>

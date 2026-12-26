@@ -10,10 +10,13 @@ interface Props {
   lang?: 'es' | 'en'
   noindex?: boolean
   ogImage?: string
+  /** Ruta de la página en cada idioma. Añade canonical y hreflang: solo para páginas indexables */
+  alternates?: Record<'es' | 'en', string>
 }
 
-const { title, description, lang = 'es', noindex = false, ogImage } = Astro.props
+const { title, description, lang = 'es', noindex = false, ogImage, alternates } = Astro.props
 const ogImageURL = ogImage && (ogImage.startsWith('http') ? ogImage : new URL(ogImage, Astro.site).toString())
+const absolute = (path: string) => new URL(path, Astro.site).toString()
 ---
 <html lang={lang}>
   <head>
@@ -23,6 +26,15 @@ const ogImageURL = ogImage && (ogImage.startsWith('http') ? ogImage : new URL(og
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {noindex && <meta name="robots" content="noindex, follow" />}
+    {alternates && (
+      <>
+        <link rel="canonical" href={absolute(alternates[lang])} />
+        <link rel="alternate" hreflang="es" href={absolute(alternates.es)} />
+        <link rel="alternate" hreflang="en" href={absolute(alternates.en)} />
+        <link rel="alternate" hreflang="x-default" href={absolute(alternates.es)} />
+        <meta property="og:locale" content={lang === 'es' ? 'es_CO' : 'en_US'} />
+      </>
+    )}
     {ogImageURL && (
       <>
         <meta property="og:site_name" content="Tapias" />

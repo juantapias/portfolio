@@ -70,7 +70,7 @@ export default async function LeadPage({ params }: PageProps<"/crm/[id]">) {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {lead.form_data && (
-            <Card title="Formulario de la landing">
+            <Card title={lead.form_data.call_slot ? "Solicitud de videollamada" : "Formulario de la landing"}>
               <dl className="grid gap-4 text-sm sm:grid-cols-2">
                 {FORM_FIELDS.filter((f) => lead.form_data?.[f.key]).map((f) => (
                   <div key={f.key}>
@@ -79,6 +79,13 @@ export default async function LeadPage({ params }: PageProps<"/crm/[id]">) {
                   </div>
                 ))}
               </dl>
+              {lead.form_data.meet_url && (
+                <p className="mt-4 text-sm">
+                  <a href={lead.form_data.meet_url} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+                    Abrir Google Meet
+                  </a>
+                </p>
+              )}
               {lead.ref && (
                 <p className="mt-4 text-xs text-muted-foreground">
                   Busca <span className="font-mono font-medium text-foreground">Ref: {lead.ref}</span> en WhatsApp para encontrar el chat.

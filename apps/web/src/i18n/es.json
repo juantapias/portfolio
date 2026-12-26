@@ -95,7 +95,7 @@
   "Privacy": {
     "title": "Política de privacidad y cookies",
     "description": "Cómo Tapias trata tus datos personales y usa cookies de analítica en juantapias.dev, y cómo aceptar, rechazar o retirar tu consentimiento.",
-    "updated": "Última actualización: 18 de noviembre de 2026",
+    "updated": "Última actualización: 26 de diciembre de 2026",
     "back": "Volver al inicio",
     "sections": [
       {
@@ -104,7 +104,7 @@
       },
       {
         "title": "Qué datos recojo",
-        "body": "Si completas el formulario de propuesta, guardo tu nombre, el nombre de tu negocio, tus respuestas (qué necesitas, etapa, presupuesto aproximado y plazo), tus comentarios y el origen de la visita (por ejemplo, la campaña o red social desde la que llegaste). También guardo una huella cifrada e irreversible de tu dirección IP, solo para evitar envíos automatizados. Además, trato los datos que me envías al contactarme por correo o WhatsApp y, si aceptas las cookies, datos de navegación anónimos: páginas vistas, clics en enlaces, tipo de dispositivo, navegador, país aproximado e idioma."
+        "body": "Si completas el formulario de propuesta, guardo tu nombre, el nombre de tu negocio, tus respuestas (qué necesitas, etapa, presupuesto aproximado y plazo), tus comentarios y el origen de la visita (por ejemplo, la campaña o red social desde la que llegaste). Si solicitas una videollamada, guardo además tu email, tu teléfono, tu ciudad y país, la descripción de tu marca, cómo me conociste y el horario que elegiste. También guardo una huella cifrada e irreversible de tu dirección IP, solo para evitar envíos automatizados. Además, trato los datos que me envías al contactarme por correo o WhatsApp y, si aceptas las cookies, datos de navegación anónimos: páginas vistas, clics en enlaces, tipo de dispositivo, navegador, país aproximado e idioma."
       },
       {
         "title": "Cookies que utilizo",
@@ -116,7 +116,7 @@
       },
       {
         "title": "Terceros",
-        "body": "Los datos del formulario se guardan en un proveedor de almacenamiento en la nube con servidores en Estados Unidos, con acceso restringido solo a mí. Google Analytics puede transferir datos a servidores de Google fuera de tu país. Los enlaces a WhatsApp y redes sociales dirigen a servicios de terceros con sus propias políticas de privacidad."
+        "body": "Los datos del formulario se guardan en un proveedor de almacenamiento en la nube con servidores en Estados Unidos, con acceso restringido solo a mí. Google Analytics puede transferir datos a servidores de Google fuera de tu país. Si agendas una videollamada, Google Calendar y Google Meet reciben tu nombre y tu email para enviarte la invitación. Los enlaces a WhatsApp y redes sociales dirigen a servicios de terceros con sus propias políticas de privacidad."
       },
       {
         "title": "Tus derechos",
@@ -180,7 +180,8 @@
     "ctaLine1": "Construyamos",
     "ctaLine2": "algo juntos.",
     "write": "Escríbeme",
-    "location": "Colombia — Trabajo con marcas de todo el mundo"
+    "location": "Colombia — Trabajo con marcas de todo el mundo",
+    "call": "Agendar asesoría gratis"
   },
   "project": {
     "year": "Año",
@@ -601,5 +602,166 @@
       "privacy": "Privacidad"
     },
     "sticky": "Pedir propuesta gratis"
+  },
+  "Call": {
+    "seo": {
+      "title": "Asesoría web gratis por videollamada",
+      "description": "Agenda una asesoría web gratis por videollamada: hablamos de tu negocio, tu página web y los siguientes pasos. 30 minutos, sin compromiso."
+    },
+    "hero": {
+      "eyebrow": "Diseño y desarrollo web",
+      "line1": "Asesoría web gratis",
+      "line2": "por videollamada.",
+      "text": "Soy Juan, de Tapias. En 30 minutos hablamos de tu negocio, de lo que necesitas y de cómo una buena página web puede ayudarte a conseguirlo.",
+      "steps": [
+        "Completa este formulario corto.",
+        "Elige el día y la hora que mejor te queden.",
+        "Recibes la confirmación con el enlace de la videollamada."
+      ],
+      "note": "Gratis y sin compromiso. Hablas directo conmigo."
+    },
+    "cta": "Elegir día y hora",
+    "topics": {
+      "eyebrow": "En la llamada",
+      "title": "Qué vemos en 30 minutos",
+      "items": [
+        {
+          "title": "Tu negocio y tus clientes",
+          "text": "Qué vendes, a quién y qué debería hacer una persona cuando entra a tu web."
+        },
+        {
+          "title": "Tu web actual, si ya tienes",
+          "text": "La revisamos juntos: velocidad, diseño en el celular, claridad del mensaje y qué tan fácil es contactarte."
+        },
+        {
+          "title": "Qué tipo de web te conviene",
+          "text": "Landing page, sitio corporativo, tienda online o rediseño, según tu objetivo y tu presupuesto."
+        },
+        {
+          "title": "Tiempos y siguientes pasos",
+          "text": "Resolvemos tus dudas y, si quieres avanzar, te envío una propuesta por escrito con alcance, tiempos y precio."
+        }
+      ]
+    },
+    "work": {
+      "eyebrow": "Casos reales",
+      "title": "Webs que he diseñado y desarrollado"
+    },
+    "faq": {
+      "eyebrow": "Dudas frecuentes",
+      "title": "Antes de agendar",
+      "items": [
+        {
+          "q": "¿La asesoría web tiene algún costo?",
+          "a": "No. La videollamada es gratis y no te compromete a nada. Si después quieres trabajar conmigo, recibes una propuesta por escrito y decides con calma."
+        },
+        {
+          "q": "¿Cuánto dura y dónde es la videollamada?",
+          "a": "Dura 30 minutos y es por Google Meet. No necesitas instalar nada en el computador: entras con el enlace que recibes al confirmar la cita."
+        },
+        {
+          "q": "¿Qué debo preparar?",
+          "a": "Nada obligatorio. Ayuda tener a mano el enlace de tu web o de tus redes y un par de páginas que te gusten."
+        },
+        {
+          "q": "¿Cuánto cuesta una página web?",
+          "a": "Depende del alcance: una landing page no cuesta lo mismo que una tienda online. Después de la llamada te envío una propuesta con alcance, tiempos y precio."
+        },
+        {
+          "q": "¿Cuánto tarda en estar lista una página web?",
+          "a": "Los proyectos que he entregado han tomado entre 3 y 6 semanas. Un sitio corporativo suele estar listo en unas 3 semanas; una tienda online puede tomar de 4 a 6."
+        },
+        {
+          "q": "¿Atiendes a negocios fuera de Colombia?",
+          "a": "Sí. Trabajo de forma remota con marcas de Latinoamérica y del resto del mundo, en español e inglés. Los horarios del formulario aparecen en tu zona horaria."
+        }
+      ]
+    },
+    "final": {
+      "title": "Cuéntame qué necesita tu negocio.",
+      "text": "Elige el día y la hora que mejor te queden."
+    },
+    "form": {
+      "title": "Formulario para agendar una videollamada",
+      "brand": {
+        "label": "Cuéntame de tu marca",
+        "business": "¿Cómo se llama tu marca o negocio?",
+        "about": "¿A qué se dedica?",
+        "notes": "¿En qué te gustaría que te ayude?"
+      },
+      "slot": {
+        "label": "¿Cuándo hablamos?",
+        "day": "Día",
+        "time": "Hora",
+        "timezone": "Horarios en tu zona horaria:",
+        "colombia": "hora Colombia"
+      },
+      "contact": {
+        "label": "¿A quién le confirmo la cita?",
+        "name": "Nombre y apellido",
+        "email": "Email",
+        "phone": "WhatsApp con indicativo",
+        "phonePlaceholder": "+57 300 000 0000",
+        "city": "Ciudad y país",
+        "found": "¿Cómo llegaste a mí?",
+        "foundPlaceholder": "Elige una opción",
+        "foundOptions": [
+          {
+            "value": "instagram",
+            "label": "Instagram"
+          },
+          {
+            "value": "tiktok",
+            "label": "TikTok"
+          },
+          {
+            "value": "google",
+            "label": "Google"
+          },
+          {
+            "value": "referido",
+            "label": "Recomendación de un conocido"
+          },
+          {
+            "value": "otro",
+            "label": "Otro"
+          }
+        ],
+        "submit": "Agendar videollamada",
+        "note": "Se abrirá WhatsApp con tu solicitud lista para enviar.",
+        "booking": "Agendando…",
+        "noteLive": "Te llegará una invitación de Google Calendar con el enlace de Meet."
+      },
+      "errors": {
+        "required": "Completa los campos marcados para continuar.",
+        "choose": "Elige una opción para continuar.",
+        "slot": "Elige un día y una hora para continuar.",
+        "email": "Revisa tu email: parece incompleto.",
+        "phone": "Escribe tu WhatsApp con el indicativo del país, por ejemplo +57.",
+        "slotTaken": "Ese horario se acaba de ocupar. Elige otro, por favor.",
+        "noSlots": "No quedan horarios libres en estos días. Escríbeme a hola@juantapias.dev y buscamos uno."
+      },
+      "success": {
+        "title": "¡Listo! Falta un paso.",
+        "text": "Envía el mensaje en WhatsApp y te confirmo la cita. ¿No se abrió?",
+        "slot": "Horario solicitado"
+      },
+      "message": {
+        "greeting": "Hola Juan, quiero agendar una videollamada.",
+        "slot": "Horario",
+        "about": "A qué se dedica",
+        "notes": "Busco",
+        "email": "Email",
+        "city": "Ciudad",
+        "greetingBooked": "Hola Juan, acabo de agendar una videollamada."
+      },
+      "booked": {
+        "title": "¡Tu videollamada está agendada!",
+        "slot": "Horario",
+        "text": "Te envié la invitación a tu email con el enlace de Google Meet. Si no la ves, revisa la carpeta de spam.",
+        "meet": "Abrir Google Meet",
+        "whatsapp": "Escribirme por WhatsApp"
+      }
+    }
   }
 }

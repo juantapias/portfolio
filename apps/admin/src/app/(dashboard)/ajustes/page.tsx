@@ -8,7 +8,8 @@ import { ProfileForm } from "./profile-form";
 import { isGoogleConfigured } from "@/lib/google/client";
 import { folderUrl, getDriveConnection, isDriveConfigured } from "@/lib/google/drive";
 import { ConfirmButton } from "@/components/ui/confirm-button";
-import { disconnectGoogleDrive } from "./drive-actions";
+import { getCalendarConnection, isCalendarConfigured } from "@/lib/google/calendar";
+import { disconnectGoogleCalendar, disconnectGoogleDrive } from "./drive-actions";
 import { isInstagramConfigured } from "@/lib/social/instagram";
 import { getConnection, isTikTokConfigured } from "@/lib/social/tiktok";
 import { buttonClass } from "@/components/ui/form";
@@ -35,19 +36,28 @@ const DRIVE_MESSAGES: Record<string, { tone: "green" | "red"; text: string }> = 
   error: { tone: "red", text: "Google rechazó la conexión. Revisa que concediste el permiso de Drive e inténtalo de nuevo." },
 };
 
+const CALENDAR_MESSAGES: Record<string, { tone: "green" | "red"; text: string }> = {
+  ...DRIVE_MESSAGES,
+  conectado: { tone: "green", text: "Google Calendar quedó conectado. Las videollamadas de la web se agendan solas, con enlace de Meet." },
+  error: { tone: "red", text: "Google rechazó la conexión. Marca los dos permisos de Calendar y revisa que la migración 0011 esté aplicada." },
+};
+
 export default async function SettingsPage({ searchParams }: PageProps<"/ajustes">) {
-  const { tiktok: tiktokStatus, drive: driveStatus } = await searchParams;
+  const { tiktok: tiktokStatus, drive: driveStatus, calendar: calendarStatus } = await searchParams;
   const supabase = await createClient();
-  const [profile, tiktok, { data: settings }, drive] = await Promise.all([
+  const [profile, tiktok, { data: settings }, drive, calendar] = await Promise.all([
     getBusinessProfile(supabase),
     isTikTokConfigured() ? getConnection() : Promise.resolve(null),
     supabase.from("notification_settings").select("type, telegram"),
     isDriveConfigured() ? getDriveConnection() : Promise.resolve(null),
+    isCalendarConfigured() ? getCalendarConnection() : Promise.resolve(null),
   ]);
   const telegramOff = new Set((settings ?? []).filter((s) => s.telegram === false).map((s) => s.type as string));
   const telegram = isTelegramConfigured();
   const message =
-    typeof driveStatus === "string"
+    typeof calendarStatus === "string"
+      ? CALENDAR_MESSAGES[calendarStatus]
+      : typeof driveStatus === "string"
       ? DRIVE_MESSAGES[driveStatus]
       : typeof tiktokStatus === "string"
         ? TIKTOK_MESSAGES[tiktokStatus]
@@ -166,6 +176,37 @@ export default async function SettingsPage({ searchParams }: PageProps<"/ajustes
                 )}
                 <a href="/api/integrations/google-drive/connect" className={buttonClass(drive ? "secondary" : "primary", drive ? "h-11 sm:h-9" : "ml-auto h-11 sm:ml-0 sm:h-9")}>
                   {drive ? "Reconectar" : "Conectar Google Drive"}
+                </a>
+              </span>
+            )}
+          </li>
+          <li className="flex flex-wrap items-center justify-between gap-4 py-3">
+            <span>
+              Google Calendar <span className="text-muted-foreground">· videollamadas de la web con Meet</span>
+              {calendar && (
+                <span className="block text-xs text-muted-foreground">
+                  {calendar.account_name ?? "cuenta conectada"} · desde {formatDate(calendar.connected_at)}
+                </span>
+              )}
+            </span>
+            {!isCalendarConfigured() ? (
+              <Badge tone="neutral">Sin credenciales</Badge>
+            ) : (
+              <span className="flex w-full items-center gap-2 sm:w-auto">
+                {calendar && <Badge tone="green">Conectado</Badge>}
+                {calendar && (
+                  <form action={disconnectGoogleCalendar} className="ml-auto sm:ml-0">
+                    <ConfirmButton
+                      variant="ghost"
+                      message="¿Desconectar Google Calendar?"
+                      description="Las citas ya creadas se quedan en tu calendario. La web seguirá recibiendo solicitudes, pero tendrás que confirmarlas a mano."
+                    >
+                      Desconectar
+                    </ConfirmButton>
+                  </form>
+                )}
+                <a href="/api/integrations/google-calendar/connect" className={buttonClass(calendar ? "secondary" : "primary", calendar ? "h-11 sm:h-9" : "ml-auto h-11 sm:ml-0 sm:h-9")}>
+                  {calendar ? "Reconectar" : "Conectar Google Calendar"}
                 </a>
               </span>
             )}

@@ -1,0 +1,573 @@
+---
+/**
+ * Formulario de /videollamada/: pasos → CRM, como LeadForm, con elección de día y hora.
+ * - Con Google Calendar conectado en el admin: ofrece solo horas libres y queda agendada con Meet.
+ * - Sin él (o si falla): queda como solicitud y abre WhatsApp, para no perder nunca el contacto.
+ */
+import '../../styles/lead-form.css'
+import { LEADS_ENDPOINT, SLOTS_ENDPOINT } from '../../utils/lead'
+import { useTranslations } from '../../utils/i18n'
+
+interface Props {
+  locale: 'es' | 'en'
+  phone: string
+}
+
+const { locale, phone } = Astro.props
+const t = useTranslations(locale)
+const privacyHref = locale === 'es' ? '/es/privacidad/' : '/en/privacy/'
+
+type Question = { id: string; label: string; options: string[] }
+// Mismas preguntas y rangos que la landing, para que el CRM reciba respuestas comparables
+const questions = t('Landing.form.questions') as unknown as Question[]
+const question = (id: string) => questions.find(q => q.id === id)!
+
+const foundOptions = t('Call.form.contact.foundOptions') as unknown as { value: string; label: string }[]
+const labels = {
+  ...(t('Landing.form.message') as unknown as Record<string, string>),
+  ...(t('Call.form.message') as unknown as Record<string, string>),
+  colombia: t('Call.form.slot.colombia'),
+}
+const errors = t('Call.form.errors')
+
+const total = 6
+---
+
+<div class='lead-card'>
+  <div class='lead-progress' aria-hidden='true'>
+    <span class='lead-progress-bar' data-progress></span>
+  </div>
+
+  <form
+    id='call-form'
+    class='lead-form'
+    novalidate
+    aria-label={t('Call.form.title')}
+    data-phone={phone}
+    data-endpoint={LEADS_ENDPOINT}
+    data-slots-endpoint={SLOTS_ENDPOINT}
+    data-locale={locale}
+    data-labels={JSON.stringify(labels)}
+    data-errors={JSON.stringify(errors)}>
+    <p class='lead-step-count' aria-live='polite'>
+      {t('Landing.form.stepLabel')} <span data-current>1</span> {t('Landing.form.of')} {total}
+    </p>
+
+    {[question('service')].map(q => (
+      <fieldset class='lead-step' data-choice>
+        <legend class='lead-legend'>{q.label}</legend>
+        <div class='lead-options'>
+          {q.options.map(option => (
+            <label class='lead-option'>
+              <input type='radio' name={q.id} value={option} class='sr-only' />
+              <span>{option}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+
+    <fieldset class='lead-step' hidden>
+      <legend class='lead-legend'>{t('Call.form.brand.label')}</legend>
+      <div class='grid gap-4'>
+        <label class='call-field'>
+          <span>{t('Call.form.brand.business')}</span>
+          <input name='business' type='text' autocomplete='organization' required maxlength='80' class='lead-input' />
+        </label>
+        <label class='call-field'>
+          <span>{t('Call.form.brand.about')}</span>
+          <textarea name='about' rows='2' required maxlength='400' class='lead-input resize-none'></textarea>
+        </label>
+        <label class='call-field'>
+          <span>{t('Call.form.brand.notes')}</span>
+          <textarea name='notes' rows='3' required maxlength='500' class='lead-input resize-none'></textarea>
+        </label>
+      </div>
+    </fieldset>
+
+    {[question('budget'), question('timeline')].map(q => (
+      <fieldset class='lead-step' data-choice hidden>
+        <legend class='lead-legend'>{q.label}</legend>
+        <div class='lead-options'>
+          {q.options.map(option => (
+            <label class='lead-option'>
+              <input type='radio' name={q.id} value={option} class='sr-only' />
+              <span>{option}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+
+    {/* Los días y horas se pintan en el navegador: dependen de la fecha y zona horaria de la visita */}
+    <fieldset class='lead-step' data-slot-step hidden>
+      <legend class='lead-legend'>{t('Call.form.slot.label')}</legend>
+      <p class='call-label' id='call-day-label'>{t('Call.form.slot.day')}</p>
+      <div class='call-days' role='radiogroup' aria-labelledby='call-day-label' data-days></div>
+      <p class='call-label' id='call-time-label'>{t('Call.form.slot.time')}</p>
+      <div class='call-times' role='radiogroup' aria-labelledby='call-time-label' data-times></div>
+      <p class='mt-4 text-xs text-white/50'>
+        {t('Call.form.slot.timezone')} <span data-timezone></span>
+      </p>
+    </fieldset>
+
+    <fieldset class='lead-step' hidden>
+      <legend class='lead-legend'>{t('Call.form.contact.label')}</legend>
+      <div class='grid gap-4 sm:grid-cols-2'>
+        <label class='call-field'>
+          <span>{t('Call.form.contact.name')}</span>
+          <input name='name' type='text' autocomplete='name' required maxlength='80' class='lead-input' />
+        </label>
+        <label class='call-field'>
+          <span>{t('Call.form.contact.email')}</span>
+          <input name='email' type='email' autocomplete='email' required maxlength='120' class='lead-input' />
+        </label>
+        <label class='call-field'>
+          <span>{t('Call.form.contact.phone')}</span>
+          <input name='phone' type='tel' autocomplete='tel' required maxlength='30' class='lead-input' placeholder={t('Call.form.contact.phonePlaceholder')} />
+        </label>
+        <label class='call-field'>
+          <span>{t('Call.form.contact.city')}</span>
+          <input name='city' type='text' required maxlength='100' class='lead-input' />
+        </label>
+        <label class='call-field sm:col-span-2'>
+          <span>{t('Call.form.contact.found')}</span>
+          <select name='found' required class='lead-input call-select'>
+            <option value=''>{t('Call.form.contact.foundPlaceholder')}</option>
+            {foundOptions.map(option => <option value={option.value}>{option.label}</option>)}
+          </select>
+        </label>
+      </div>
+      {/* Campo trampa para bots: invisible para personas y lectores de pantalla */}
+      <div class='lead-hp' aria-hidden='true'>
+        <label>Website <input type='text' name='website' tabindex='-1' autocomplete='off' /></label>
+      </div>
+    </fieldset>
+
+    <p class='lead-error mt-4' role='alert' data-error hidden></p>
+
+    <button type='submit' class='btn primary w-full mt-5' data-submit>
+      <span data-next-label>{t('Landing.form.next')}</span>
+      <span data-submit-label hidden>{t('Call.form.contact.submit')}</span>
+      <span data-booking-label hidden>{t('Call.form.contact.booking')}</span>
+    </button>
+
+    <div class='grid gap-2 mt-4' data-legal hidden>
+      <p class='text-xs text-white/50 text-center' data-note-request>{t('Call.form.contact.note')}</p>
+      <p class='text-xs text-white/50 text-center' data-note-live hidden>{t('Call.form.contact.noteLive')}</p>
+      <p class='text-xs text-white/50 text-center'>
+        {t('Landing.form.contact.privacy')}
+        <a href={privacyHref} target='_blank' class='underline underline-offset-2 hover:text-white/70'>{t('Landing.form.contact.privacyLink')}</a>.
+      </p>
+    </div>
+
+    <button type='button' class='lead-back' data-back hidden>
+      <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M19 12H5M12 19l-7-7 7-7'/></svg>
+      {t('Landing.form.back')}
+    </button>
+  </form>
+
+  <div class='lead-success' data-success hidden tabindex='-1'>
+    <span class='lead-success-icon' aria-hidden='true'>
+      <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12l5 5L20 7'/></svg>
+    </span>
+    <h2 class='text-2xl md:text-3xl text-white'>{t('Call.form.success.title')}</h2>
+    <p class='text-white/90'>{t('Call.form.success.slot')}: <strong data-success-slot></strong></p>
+    <p class='text-white/70'>
+      {t('Call.form.success.text')}
+      <a href='#' data-success-link data-no-track class='text-accent underline underline-offset-4' target='_blank' rel='noopener noreferrer'>
+        {t('Landing.form.success.link')}
+      </a>
+    </p>
+  </div>
+
+  <div class='lead-success' data-booked hidden tabindex='-1'>
+    <span class='lead-success-icon' aria-hidden='true'>
+      <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12l5 5L20 7'/></svg>
+    </span>
+    <h2 class='text-2xl md:text-3xl text-white'>{t('Call.form.booked.title')}</h2>
+    <p class='text-white/90'>{t('Call.form.booked.slot')}: <strong data-booked-slot></strong></p>
+    <p class='text-white/70'>{t('Call.form.booked.text')}</p>
+    <div class='flex flex-wrap gap-3 mt-2'>
+      <a href='#' data-meet-link class='btn primary' target='_blank' rel='noopener noreferrer' hidden>{t('Call.form.booked.meet')}</a>
+      <a href='#' data-booked-whatsapp data-no-track class='btn outline' target='_blank' rel='noopener noreferrer'>{t('Call.form.booked.whatsapp')}</a>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .call-field {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+
+  .call-select {
+    color-scheme: dark;
+    background-color: #161616;
+  }
+
+  .call-label {
+    margin: 1.25rem 0 0.625rem;
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+
+  .call-days {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .call-times {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .call-days .lead-option,
+  .call-times .lead-option {
+    justify-content: center;
+    padding: 0.625rem 0.25rem;
+    text-align: center;
+  }
+
+  .call-days .lead-option span {
+    display: grid;
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .call-days .lead-option strong {
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+</style>
+
+<script>
+  import { getCallSlots } from '@portfolio/types/call-slots'
+  import { captureSource, makeRef, openWhatsApp, readSource, track } from '../../utils/lead'
+
+  type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+
+  captureSource()
+
+  const loadedAt = Date.now()
+  const form = document.querySelector<HTMLFormElement>('#call-form')
+
+  if (form) {
+    const steps = Array.from(form.querySelectorAll<HTMLFieldSetElement>('.lead-step'))
+    const last = steps.length - 1
+    const card = form.closest<HTMLElement>('.lead-card')!
+    const bar = card.querySelector<HTMLElement>('[data-progress]')!
+    const current = form.querySelector<HTMLElement>('[data-current]')!
+    const back = form.querySelector<HTMLButtonElement>('[data-back]')!
+    const error = form.querySelector<HTMLElement>('[data-error]')!
+    const nextLabel = form.querySelector<HTMLElement>('[data-next-label]')!
+    const submitLabel = form.querySelector<HTMLElement>('[data-submit-label]')!
+    const legal = form.querySelector<HTMLElement>('[data-legal]')!
+    const success = card.querySelector<HTMLElement>('[data-success]')!
+    const labels = JSON.parse(form.dataset.labels!) as Record<string, string>
+    const errors = JSON.parse(form.dataset.errors!) as Record<string, string>
+    const locale = form.dataset.locale!
+    const dateLocale = locale === 'es' ? 'es-CO' : 'en-US'
+
+    let step = 0
+    let started = false
+
+    // ── Días y horas, en la zona horaria del visitante ──────────────────
+    const daysEl = form.querySelector<HTMLElement>('[data-days]')!
+    const timesEl = form.querySelector<HTMLElement>('[data-times]')!
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
+    let slotsByDay = new Map<string, Date[]>()
+
+    const makeOption = (name: string, value: string, content: Node[]) => {
+      const label = document.createElement('label')
+      label.className = 'lead-option'
+      const input = document.createElement('input')
+      Object.assign(input, { type: 'radio', name, value, className: 'sr-only' })
+      const text = document.createElement('span')
+      text.append(...content)
+      label.append(input, text)
+      return label
+    }
+
+    const renderTimes = (day: string) => {
+      timesEl.replaceChildren(
+        ...(slotsByDay.get(day) ?? []).map(slot =>
+          makeOption('call_at', slot.toISOString(), [
+            document.createTextNode(slot.toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' })),
+          ]),
+        ),
+      )
+    }
+
+    /** Pinta los horarios y conserva lo ya elegido si sigue disponible */
+    const renderSlots = (slots: Date[]) => {
+      const chosenDay = daysEl.querySelector<HTMLInputElement>('input:checked')?.value
+      const chosenTime = timesEl.querySelector<HTMLInputElement>('input:checked')?.value
+
+      slotsByDay = new Map()
+      for (const slot of slots) {
+        const key = slot.toDateString()
+        slotsByDay.set(key, [...(slotsByDay.get(key) ?? []), slot])
+      }
+
+      daysEl.replaceChildren(
+        ...Array.from(slotsByDay, ([key, [slot]]) => {
+          const number = document.createElement('strong')
+          number.textContent = String(slot.getDate())
+          const part = (options: Intl.DateTimeFormatOptions) =>
+            document.createTextNode(slot.toLocaleDateString(dateLocale, options).replace('.', ''))
+          return makeOption('call_day', key, [part({ weekday: 'short' }), number, part({ month: 'short' })])
+        }),
+      )
+      const days = Array.from(daysEl.querySelectorAll<HTMLInputElement>('input'))
+      const day = days.find(input => input.value === chosenDay) ?? days[0]
+      if (day) day.checked = true
+      renderTimes(day?.value ?? '')
+      const time = Array.from(timesEl.querySelectorAll<HTMLInputElement>('input')).find(input => input.value === chosenTime)
+      if (time) time.checked = true
+    }
+
+    /** Horas libres reales. Si el admin no responde, se queda el horario base como solicitud */
+    const loadSlots = async (fresh = false) => {
+      try {
+        const res = await fetch(form.dataset.slotsEndpoint! + (fresh ? '?fresh=1' : ''), {
+          credentials: 'omit',
+          signal: AbortSignal.timeout(8000),
+        })
+        const { live, slots } = (await res.json()) as { live?: boolean; slots?: string[] }
+        if (!res.ok || !live || !slots) return
+        renderSlots(slots.map(slot => new Date(slot)))
+        form.querySelector<HTMLElement>('[data-note-request]')!.hidden = true
+        form.querySelector<HTMLElement>('[data-note-live]')!.hidden = false
+      } catch {}
+    }
+
+    renderSlots(getCallSlots())
+    loadSlots()
+    form.querySelector<HTMLElement>('[data-timezone]')!.textContent = timezone.replace(/_/g, ' ')
+
+    const formatSlot = (date: Date, timeZone?: string) =>
+      date.toLocaleString(dateLocale, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone,
+      })
+
+    // ── Navegación entre pasos ──────────────────────────────────────────
+    const clearError = () => {
+      error.hidden = true
+      form.querySelectorAll('[aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'))
+    }
+
+    const show = (index: number, focus = true) => {
+      step = index
+      clearError()
+      steps.forEach((el, i) => (el.hidden = i !== index))
+      current.textContent = String(index + 1)
+      bar.style.width = `${((index + 1) / steps.length) * 100}%`
+      back.hidden = index === 0
+      nextLabel.hidden = index === last
+      submitLabel.hidden = index !== last
+      legal.hidden = index !== last
+      if (!focus) return
+      const target = steps[index].querySelector<Field>('input:checked, input, textarea')
+      target?.focus({ preventScroll: true })
+      // Los pasos tienen alturas distintas: que el inicio de la tarjeta no quede fuera de pantalla
+      if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start' })
+    }
+
+    const fail = (message: string, fields: Field[] = []) => {
+      error.textContent = message
+      error.hidden = false
+      fields.forEach(field => field.setAttribute('aria-invalid', 'true'))
+      fields[0]?.focus()
+      return false
+    }
+
+    const validate = () => {
+      clearError()
+      const el = steps[step]
+      if ('choice' in el.dataset) return !!el.querySelector('input:checked') || fail(errors.choose)
+      if ('slotStep' in el.dataset) return !!timesEl.querySelector('input:checked') || fail(slotsByDay.size ? errors.slot : errors.noSlots)
+
+      const empty = Array.from(el.querySelectorAll<Field>('[required]')).filter(field => !field.value.trim())
+      if (empty.length) return fail(errors.required, empty)
+
+      const email = el.querySelector<HTMLInputElement>('[name="email"]')
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) return fail(errors.email, [email])
+      const phone = el.querySelector<HTMLInputElement>('[name="phone"]')
+      if (phone && !/^\+\d{8,15}$/.test(phone.value.replace(/[\s().-]/g, ''))) return fail(errors.phone, [phone])
+      return true
+    }
+
+    const stepName = () => steps[step].querySelector<Field>('input, textarea')!.name
+
+    // Con ratón o dedo, elegir una opción avanza sola; con teclado no, porque
+    // las flechas van seleccionando cada opción al recorrerlas.
+    let lastPointer = 0
+    form.addEventListener('pointerdown', () => (lastPointer = Date.now()))
+
+    form.addEventListener('change', e => {
+      const input = e.target as Field
+      if (!started) {
+        started = true
+        track('form_start', { form_id: 'call-form' })
+      }
+      if (input.name === 'call_day') renderTimes(input.value)
+      const from = step
+      if ('choice' in steps[from].dataset) {
+        clearError()
+        if (Date.now() - lastPointer > 1000) return
+        window.setTimeout(() => {
+          if (step === from) next()
+        }, 260)
+      }
+    })
+
+    const next = () => {
+      const checked = steps[step].querySelector<HTMLInputElement>('input:checked')
+      track('form_step', {
+        form_id: 'call-form',
+        step: stepName(),
+        // Solo respuestas cerradas: nunca se envían textos personales a la analítica
+        ...('choice' in steps[step].dataset ? { value: checked?.value } : {}),
+      })
+      show(step + 1)
+    }
+
+    back.addEventListener('click', () => show(Math.max(step - 1, 0)))
+
+    const submitButton = form.querySelector<HTMLButtonElement>('[data-submit]')!
+    const bookingLabel = form.querySelector<HTMLElement>('[data-booking-label]')!
+    const setBusy = (busy: boolean) => {
+      submitButton.disabled = busy
+      back.disabled = busy
+      bookingLabel.hidden = !busy
+      submitLabel.hidden = busy
+    }
+
+    const send = async (payload: Record<string, unknown>) => {
+      try {
+        const res = await fetch(form.dataset.endpoint!, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, // sin preflight CORS
+          body: JSON.stringify(payload),
+          credentials: 'omit',
+          signal: AbortSignal.timeout(25_000),
+        })
+        return (await res.json()) as { booked?: boolean; meet_url?: string | null; error?: string }
+      } catch {
+        return {}
+      }
+    }
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault()
+      if (submitButton.disabled || !validate()) return
+      if (step < last) return next()
+
+      const data = new FormData(form)
+      const get = (key: string) => String(data.get(key) || '').trim()
+
+      const answers: Record<string, string> = { timezone }
+      for (const key of ['service', 'business', 'about', 'notes', 'budget', 'timeline', 'call_at', 'email', 'phone', 'city', 'found']) {
+        if (get(key)) answers[key] = get(key)
+      }
+
+      const name = get('name')
+      const slot = new Date(answers.call_at)
+      const localSlot = formatSlot(slot)
+      const colombiaSlot = formatSlot(slot, 'America/Bogota')
+      const slotText =
+        `${colombiaSlot} (${labels.colombia})` + (localSlot === colombiaSlot ? '' : ` / ${localSlot} (${timezone})`)
+
+      const source = readSource()
+      const origin = [source.utm_source, source.utm_campaign].filter(Boolean).join(' / ')
+      const ref = makeRef()
+
+      const whatsappUrl = (greeting: string) => {
+        const lines = [
+          greeting,
+          '',
+          `• ${labels.slot}: ${slotText}`,
+          `• ${labels.name}: ${name}`,
+          ...['business', 'about', 'service', 'notes', 'budget', 'timeline', 'email', 'city'].map(
+            key => `• ${labels[key]}: ${answers[key]}`,
+          ),
+          ...(origin ? ['', `${labels.source}: ${origin}`] : []),
+          '',
+          `${labels.ref}: ${ref}`,
+        ]
+        return `https://wa.me/${form.dataset.phone}?text=${encodeURIComponent(lines.join('\n'))}`
+      }
+
+      setBusy(true)
+      const result = await send({
+        form: 'videollamada',
+        name,
+        answers,
+        source,
+        ref,
+        locale,
+        landing_page: window.location.pathname,
+        referrer: document.referrer || undefined,
+        elapsed_ms: Date.now() - loadedAt,
+        website: get('website'),
+      })
+      setBusy(false)
+
+      // Alguien tomó esa hora mientras llenaba el formulario: elige otra y reenvía
+      if (result.error === 'slot_taken') {
+        timesEl.querySelector<HTMLInputElement>('input:checked')!.checked = false
+        await loadSlots(true)
+        show(steps.findIndex(el => 'slotStep' in el.dataset))
+        fail(errors.slotTaken)
+        return
+      }
+
+      track('generate_lead', {
+        method: 'call_form',
+        link_location: 'call-form',
+        service: answers.service,
+        budget: answers.budget,
+        timeline: answers.timeline,
+        booked: Boolean(result.booked),
+      })
+
+      form.hidden = true
+      card.querySelector<HTMLElement>('.lead-progress')!.hidden = true
+
+      if (result.booked) {
+        const booked = card.querySelector<HTMLElement>('[data-booked]')!
+        booked.querySelector<HTMLElement>('[data-booked-slot]')!.textContent = localSlot
+        booked.querySelector<HTMLAnchorElement>('[data-booked-whatsapp]')!.href = whatsappUrl(labels.greetingBooked)
+        if (result.meet_url) {
+          const meet = booked.querySelector<HTMLAnchorElement>('[data-meet-link]')!
+          meet.href = result.meet_url
+          meet.hidden = false
+        }
+        booked.hidden = false
+        booked.focus()
+        return
+      }
+
+      const url = whatsappUrl(labels.greeting)
+      card.querySelector<HTMLAnchorElement>('[data-success-link]')!.href = url
+      card.querySelector<HTMLElement>('[data-success-slot]')!.textContent = localSlot
+      success.hidden = false
+      success.focus()
+      openWhatsApp(url)
+    })
+
+    show(0, false)
+  }
+</script>

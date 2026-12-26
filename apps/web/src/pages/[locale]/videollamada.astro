@@ -1,0 +1,9 @@
+---
+import CallPage from '../../components/landing/CallPage.astro'
+
+export function getStaticPaths() {
+  return [{ params: { locale: 'es' } }]
+}
+---
+
+<CallPage locale='es' />

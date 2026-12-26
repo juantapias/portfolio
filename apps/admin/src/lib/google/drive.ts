@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/server";
+import { GoogleAuthError, disconnectGoogle, isOAuthConfigured, tokenRequest } from "@/lib/google/oauth";
 
 /**
  * Google Drive como almacenamiento del calendario de contenido.
@@ -13,6 +14,7 @@ import { createAdminClient } from "@/lib/supabase/server";
  * (las ideas sin fecha van en «Ideas» dentro de Historias o Posts).
  */
 
+const SERVICE = "Google Drive";
 export const DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file", "openid", "email"];
 export const ROOT_NAME = "tapias.dev";
 /** Subcarpeta según el formato: las historias aparte de reels, carruseles, fotos y directos */
@@ -20,9 +22,7 @@ const kindName = (format: string) => (format === "historia" ? "Historias" : "Pos
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 const API = "https://www.googleapis.com/drive/v3";
 
-export function isDriveConfigured() {
-  return Boolean(process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET);
-}
+export const isDriveConfigured = isOAuthConfigured;
 
 /** El redirect se arma con el origen de la petición: sirve igual en localhost y en producción */
 export const redirectUri = (origin: string) => `${origin}/api/integrations/google-drive/callback`;
@@ -41,44 +41,9 @@ export function getAuthUrl(state: string, origin: string) {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
 }
 
-interface TokenResponse {
-  access_token: string;
-  expires_in: number;
-  refresh_token?: string;
-  scope: string;
-  error?: string;
-  error_description?: string;
-}
-
-async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: process.env.GOOGLE_OAUTH_CLIENT_ID!,
-      client_secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET!,
-      ...body,
-    }),
-    cache: "no-store",
-  });
-  const json = (await res.json()) as TokenResponse;
-  if (!res.ok || json.error) {
-    if (json.error === "invalid_grant") throw new DriveAuthError();
-    throw new Error(json.error_description || json.error || `Google OAuth ${res.status}`);
-  }
-  return json;
-}
-
-/** La conexión se perdió (revocada, o la app quedó en «Prueba» y pasaron 7 días) */
-export class DriveAuthError extends Error {
-  constructor() {
-    super("Se perdió la conexión con Google Drive. Vuelve a conectarlo en Ajustes.");
-  }
-}
-
 /** Intercambia el `code` del callback y guarda la conexión */
 export async function connectWithCode(code: string, origin: string) {
-  const t = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: redirectUri(origin) });
+  const t = await tokenRequest(SERVICE, { code, grant_type: "authorization_code", redirect_uri: redirectUri(origin) });
   if (!t.scope.includes("drive.file")) throw new Error("No se concedió el permiso de Drive.");
   if (!t.refresh_token) throw new Error("Google no devolvió el refresh token. Quita el acceso en tu cuenta de Google y vuelve a conectar.");
 
@@ -113,15 +78,8 @@ export async function getDriveConnection() {
   return data as { account_name: string | null; connected_at: string; settings: { root_folder_id?: string } } | null;
 }
 
-export async function disconnectDrive() {
-  const supabase = createAdminClient();
-  const { data } = await supabase.from("integrations").select("refresh_token").eq("provider", "google_drive").maybeSingle();
-  // Revoca en Google (si falla, igual se borra aquí); los archivos se quedan en tu Drive
-  if (data?.refresh_token) {
-    await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(data.refresh_token)}`, { method: "POST" }).catch(() => {});
-  }
-  await supabase.from("integrations").delete().eq("provider", "google_drive");
-}
+/** Los archivos se quedan en tu Drive */
+export const disconnectDrive = () => disconnectGoogle("google_drive");
 
 /** Access token vigente (dura 1 h); se renueva si vence en menos de 5 minutos */
 async function getAccessToken() {
@@ -134,7 +92,7 @@ async function getAccessToken() {
   if (!data) throw new Error("Google Drive no está conectado. Conéctalo en Ajustes.");
   if (new Date(data.expires_at).getTime() - Date.now() > 5 * 60_000) return data.access_token as string;
 
-  const fresh = await tokenRequest({ grant_type: "refresh_token", refresh_token: data.refresh_token });
+  const fresh = await tokenRequest(SERVICE, { grant_type: "refresh_token", refresh_token: data.refresh_token });
   await supabase
     .from("integrations")
     .update({
@@ -153,7 +111,7 @@ async function drive<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { Authorization: `Bearer ${token}`, ...(init.body ? { "Content-Type": "application/json" } : {}), ...init.headers },
     cache: "no-store",
   });
-  if (res.status === 401) throw new DriveAuthError();
+  if (res.status === 401) throw new GoogleAuthError(SERVICE);
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
     throw Object.assign(new Error(err?.error?.message ?? `Google Drive ${res.status}`), { status: res.status });
@@ -297,7 +255,7 @@ export async function startResumableUpload(folderId: string, file: { name: strin
     body: JSON.stringify({ name: file.name, parents: [folderId] }),
     cache: "no-store",
   });
-  if (res.status === 401) throw new DriveAuthError();
+  if (res.status === 401) throw new GoogleAuthError(SERVICE);
   const url = res.headers.get("location");
   if (!res.ok || !url) throw new Error(`No se pudo iniciar la subida a Drive (${res.status})`);
   return url;

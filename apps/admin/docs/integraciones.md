@@ -171,6 +171,28 @@ marca: entra en «Configuración avanzada → Ir a Tapias Admin». Es tu propia 
 
 ---
 
+## 3c. Google Calendar (videollamadas con Meet)
+
+`/videollamada/` muestra solo las horas libres de tu calendario **principal** y, al reservar, crea el
+evento con Google Meet y envía la invitación al cliente. Usa el mismo cliente OAuth de Drive (§3b):
+
+1. Ejecuta la migración `0011_google_calendar.sql` en Supabase → SQL Editor.
+2. En Google Cloud (`admin-tapias-dev`), **APIs y servicios → Biblioteca:** habilita **Google Calendar API**.
+3. **Acceso a los datos → Agregar permisos:** `.../auth/calendar.events.owned` y `.../auth/calendar.freebusy`.
+4. **Clientes →** el cliente web existente → agrega estas URIs de redireccionamiento:
+   `http://localhost:3000/api/integrations/google-calendar/callback` y
+   `https://admin.juantapias.dev/api/integrations/google-calendar/callback`
+5. En el admin: **Ajustes → Integraciones → Conectar Google Calendar** y marca los dos permisos.
+
+- **Horarios y duración:** `packages/types/src/call-slots.ts` (los usan la web y el admin).
+- **Bloquear horas:** crea un evento marcado como «Ocupado» en tu calendario principal. Los eventos de
+  todo el día suelen crearse como «Disponible» y no bloquean.
+- **Cancelar:** borra el evento en Google Calendar; la hora vuelve a ofrecerse.
+- **Si Calendar falla o no está conectado,** el formulario sigue funcionando como solicitud por WhatsApp.
+- **Desconectar** Drive o Calendar no afecta al otro; el acceso se revoca en Google al desconectar el último.
+
+---
+
 ## 4. Sincronización diaria (Vercel Cron)
 
 Instagram (y TikTok cuando se conecte) se guardan como snapshots. `apps/admin/vercel.json`:

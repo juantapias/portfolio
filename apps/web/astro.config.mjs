@@ -30,7 +30,7 @@ export default defineConfig({
         !page.includes('/link-tree') &&
         // Landing de campañas pagadas: noindex, no debe estar en el sitemap
         !/\/(es|en)\/web\/$/.test(page),
-      // Privacy and terms pages have different slugs per locale, so the plugin can't pair them itself
+      // Privacy, terms and video call pages have different slugs per locale, so the plugin can't pair them itself
       serialize(item) {
         if (/\/(es\/privacidad|en\/privacy)\/$/.test(item.url)) {
           item.links = [
@@ -42,6 +42,12 @@ export default defineConfig({
           item.links = [
             { url: 'https://juantapias.dev/es/terminos/', lang: 'es-CO' },
             { url: 'https://juantapias.dev/en/terms/', lang: 'en-US' },
+          ]
+        }
+        if (/\/(es\/videollamada|en\/video-call)\/$/.test(item.url)) {
+          item.links = [
+            { url: 'https://juantapias.dev/es/videollamada/', lang: 'es-CO' },
+            { url: 'https://juantapias.dev/en/video-call/', lang: 'en-US' },
           ]
         }
         return item
