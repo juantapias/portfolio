@@ -103,7 +103,7 @@ export async function updateLeadStatus(fd: FormData) {
   revalidatePath("/crm", "layout");
 }
 
-/** Mover un lead de columna desde el tablero (arrastrar y soltar). */
+/** Cambiar la etapa de un lead desde la lista. */
 export async function moveLead(id: string, status: LeadStatus): Promise<FormState> {
   if (!LEAD_STATUSES.some((s) => s.value === status)) return { error: "Estado inválido." };
 

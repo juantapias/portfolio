@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/form";
-import { sourceLabel } from "@/lib/crm";
+import { isFollowUpDue, sourceLabel } from "@/lib/crm";
 import { formatDate, formatMoney, todayISO } from "@/lib/format";
 import { SegmentedNav } from "@/components/ui/segmented-nav";
 import { getQuoteTotals } from "@/lib/quote-data";
@@ -12,12 +12,12 @@ import { manualRevenueCop } from "@/lib/clients";
 import type { Lead } from "@/lib/types";
 import { ArrowUpRight, ChevronRight, Plus } from "lucide-react";
 import { Fab } from "@/components/ui/mobile";
-import { PipelineBoard } from "./pipeline-board";
+import { LeadList } from "./lead-list";
 
 export const metadata: Metadata = { title: "CRM" };
 
 export default async function CrmPage({ searchParams }: PageProps<"/crm">) {
-  const view = (await searchParams).vista === "clientes" ? "clientes" : "pipeline";
+  const view = (await searchParams).vista === "clientes" ? "clientes" : "leads";
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("leads")
@@ -26,9 +26,7 @@ export default async function CrmPage({ searchParams }: PageProps<"/crm">) {
 
   const leads = (data ?? []) as Lead[];
   const today = todayISO();
-  const pendingFollowUps = leads.filter(
-    (l) => l.next_follow_up && l.next_follow_up <= today && !["ganado", "perdido"].includes(l.status),
-  ).length;
+  const pendingFollowUps = leads.filter((l) => isFollowUpDue(l, today)).length;
 
   return (
     <>
@@ -54,7 +52,7 @@ export default async function CrmPage({ searchParams }: PageProps<"/crm">) {
         active={view}
         className="mb-6"
         items={[
-          { key: "pipeline", href: "/crm", label: "Pipeline" },
+          { key: "leads", href: "/crm", label: `Leads · ${leads.length}` },
           { key: "clientes", href: "/crm?vista=clientes", label: `Clientes · ${leads.filter((l) => l.status === "ganado").length}` },
         ]}
       />
@@ -70,7 +68,7 @@ export default async function CrmPage({ searchParams }: PageProps<"/crm">) {
           action={<Link href="/crm/nuevo" className={buttonClass()}>Crear lead</Link>}
         />
       ) : (
-        <PipelineBoard leads={leads} today={today} />
+        <LeadList leads={leads} today={today} />
       )}
     </>
   );

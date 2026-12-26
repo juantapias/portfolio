@@ -1,4 +1,4 @@
-import type { LeadStatus } from "./types";
+import type { Lead, LeadStatus } from "./types";
 
 export const LEAD_STATUSES: { value: LeadStatus; label: string; tone: Tone }[] = [
   { value: "nuevo", label: "Nuevo", tone: "blue" },
@@ -44,6 +44,11 @@ export type Tone = "blue" | "amber" | "violet" | "green" | "red" | "neutral";
 
 export function leadStatus(value: LeadStatus) {
   return LEAD_STATUSES.find((s) => s.value === value)!;
+}
+
+/** Seguimiento para hoy o atrasado, en un lead que sigue abierto */
+export function isFollowUpDue(lead: Pick<Lead, "next_follow_up" | "status">, today: string) {
+  return Boolean(lead.next_follow_up && lead.next_follow_up <= today && !["ganado", "perdido"].includes(lead.status));
 }
 
 export function sourceLabel(value: string | null) {

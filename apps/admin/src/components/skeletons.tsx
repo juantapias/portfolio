@@ -310,32 +310,3 @@ export function QuoteDocumentSkeleton() {
     </div>
   );
 }
-
-/** Columnas del tablero del CRM. */
-export function BoardSkeleton({ columns = 5 }: { columns?: number }) {
-  const cards = [3, 2, 1, 2, 1];
-  return (
-    <div className="-mx-4 flex gap-4 overflow-hidden px-4 pb-4 md:mx-0 md:px-0">
-      {Array.from({ length: columns }, (_, c) => (
-        <div key={c} className="w-[82vw] max-w-sm shrink-0 md:w-72">
-          <div className="mb-3 flex items-center justify-between px-1">
-            <Skeleton className="h-5 w-24 rounded-full" />
-            <Skeleton className="h-3 w-4 rounded-full" />
-          </div>
-          <div className="space-y-2">
-            {Array.from({ length: cards[c % cards.length] }, (_, i) => (
-              <div key={i} className="rounded-lg border border-border bg-card p-3">
-                <Skeleton className="h-4 w-3/4 rounded-full" />
-                <Skeleton className="mt-2 h-3 w-1/2 rounded-full" />
-                <div className="mt-4 flex gap-3">
-                  <Skeleton className="h-3 w-20 rounded-full" />
-                  <Skeleton className="h-3 w-14 rounded-full" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
