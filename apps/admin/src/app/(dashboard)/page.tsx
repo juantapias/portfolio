@@ -195,7 +195,7 @@ export default async function ResumenPage() {
         <Card
           title="Seguimientos"
           icon={CalendarClock}
-          action={followUps.length > 8 ? <CardLink href="/crm">Ver los {followUps.length}</CardLink> : undefined}
+          action={followUps.length > 8 ? <CardLink href="/crm?seguimiento=1">Ver los {followUps.length}</CardLink> : undefined}
           className="lg:col-span-7"
         >
           {followUps.length ? (
