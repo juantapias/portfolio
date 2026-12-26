@@ -23,6 +23,8 @@ export const GET: APIRoute = ({ site }) => {
 ## Pages
 - [Home (EN)](${base}/en/)
 - [Inicio (ES)](${base}/es/)
+- [Free website consultation by video call (EN)](${base}/en/video-call/): 30 minutes on Google Meet, booked online
+- [Asesoría web gratis por videollamada (ES)](${base}/es/videollamada/): 30 minutos por Google Meet, con reserva en línea
 - [Privacy policy](${base}/en/privacy/)
 
 ## Services
@@ -32,6 +34,7 @@ ${services}
 ${projectLines}
 
 ## Contact
+- Book a free video call: ${base}/en/video-call/
 - Email: hola@juantapias.dev
 - GitHub: https://github.com/juantapias
 - Instagram: https://www.instagram.com/tapias.dev/

@@ -6,7 +6,7 @@ export const CALL_SCHEDULE = {
   /** 1 = lunes … 5 = viernes */
   weekdays: [1, 2, 3, 4, 5],
   /** Hora de inicio, en hora Colombia */
-  hours: [9, 10, 11, 14, 15, 16],
+  hours: [9, 10, 11, 12, 14, 15, 16],
   /** Cuántos días hábiles se muestran, desde mañana */
   days: 10,
   /** Duración del evento en Google Calendar */
@@ -23,12 +23,20 @@ export function getCallSlots(now = new Date()): Date[] {
   const today = new Date(now.getTime() - COLOMBIA_OFFSET_HOURS * 3_600_000)
   const slots: Date[] = []
   for (let offset = 1, days = 0; days < CALL_SCHEDULE.days; offset++) {
-    const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + offset))
+    const day = new Date(
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth(),
+        today.getUTCDate() + offset
+      )
+    )
     if (!CALL_SCHEDULE.weekdays.includes(day.getUTCDay())) continue
     if (CALL_SCHEDULE.closed.includes(day.toISOString().slice(5, 10))) continue
     days++
     for (const hour of CALL_SCHEDULE.hours) {
-      slots.push(new Date(day.getTime() + (hour + COLOMBIA_OFFSET_HOURS) * 3_600_000))
+      slots.push(
+        new Date(day.getTime() + (hour + COLOMBIA_OFFSET_HOURS) * 3_600_000)
+      )
     }
   }
   return slots

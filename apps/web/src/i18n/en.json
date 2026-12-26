@@ -180,7 +180,8 @@
     "ctaLine1": "Let's build",
     "ctaLine2": "something together.",
     "write": "Write to me",
-    "location": "Colombia — Working with brands worldwide"
+    "location": "Colombia — Working with brands worldwide",
+    "call": "Book a free consultation"
   },
   "project": {
     "overview": {
@@ -600,20 +601,81 @@
   },
   "Call": {
     "seo": {
-      "title": "Book a free video call",
-      "description": "Tell me about your brand, pick a day and time, and let’s talk about your website on a video call. Free, no strings attached."
+      "title": "Free Website Consultation by Video Call",
+      "description": "Book a free website consultation by video call. We’ll talk about your business, your website and the next steps. 30 minutes, no strings attached."
     },
     "hero": {
-      "eyebrow": "Free video call",
-      "line1": "Let’s talk about",
-      "line2": "your project.",
-      "text": "I’m Juan, from Tapias. On this call we’ll talk about your business, what you need and how I can help you get there.",
+      "eyebrow": "Web design and development",
+      "line1": "Free website consultation",
+      "line2": "by video call.",
+      "text": "I’m Juan, from Tapias. In 30 minutes we’ll talk about your business, what you need and how a good website can help you get there.",
       "steps": [
         "Fill in this short form.",
         "Pick the day and time that suit you best.",
         "You’ll get a confirmation with the video call link."
       ],
       "note": "Free, no strings attached. You talk directly to me."
+    },
+    "cta": "Pick a day and time",
+    "topics": {
+      "eyebrow": "On the call",
+      "title": "What we’ll cover in 30 minutes",
+      "items": [
+        {
+          "title": "Your business and your clients",
+          "text": "What you sell, who you sell it to and what people should do when they land on your website."
+        },
+        {
+          "title": "Your current website, if you have one",
+          "text": "We’ll review it together: speed, mobile design, how clear the message is and how easy it is to contact you."
+        },
+        {
+          "title": "Which type of website fits you",
+          "text": "Landing page, business website, online store or redesign, based on your goal and your budget."
+        },
+        {
+          "title": "Timeline and next steps",
+          "text": "I’ll answer your questions and, if you want to move forward, send you a written proposal with scope, timeline and price."
+        }
+      ]
+    },
+    "work": {
+      "eyebrow": "Real projects",
+      "title": "Websites I’ve designed and built"
+    },
+    "faq": {
+      "eyebrow": "Common questions",
+      "title": "Before you book",
+      "items": [
+        {
+          "q": "Is the website consultation really free?",
+          "a": "Yes. The video call is free and doesn’t commit you to anything. If you’d like to work with me afterwards, you’ll get a written proposal and can decide in your own time."
+        },
+        {
+          "q": "How long is the video call and where does it happen?",
+          "a": "It takes 30 minutes on Google Meet. There’s nothing to install on your computer: you join with the link you get when the call is confirmed."
+        },
+        {
+          "q": "What should I prepare?",
+          "a": "Nothing is required. It helps to have the link to your website or social media, plus a couple of websites you like."
+        },
+        {
+          "q": "How much does a website cost?",
+          "a": "It depends on the scope: a landing page doesn’t cost the same as an online store. After the call I’ll send you a proposal with scope, timeline and price."
+        },
+        {
+          "q": "How long does it take to build a website?",
+          "a": "The projects I’ve delivered have taken between 3 and 6 weeks. A business website is usually ready in about 3 weeks; an online store can take 4 to 6."
+        },
+        {
+          "q": "Do you work with businesses outside Colombia?",
+          "a": "Yes. I work remotely with brands across Latin America and the rest of the world, in Spanish and English. The form shows times in your time zone."
+        }
+      ]
+    },
+    "final": {
+      "title": "Tell me what your business needs.",
+      "text": "Pick the day and time that suit you best."
     },
     "form": {
       "title": "Video call booking form",

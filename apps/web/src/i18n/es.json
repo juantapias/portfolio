@@ -180,7 +180,8 @@
     "ctaLine1": "Construyamos",
     "ctaLine2": "algo juntos.",
     "write": "Escríbeme",
-    "location": "Colombia — Trabajo con marcas de todo el mundo"
+    "location": "Colombia — Trabajo con marcas de todo el mundo",
+    "call": "Agendar asesoría gratis"
   },
   "project": {
     "year": "Año",
@@ -604,20 +605,81 @@
   },
   "Call": {
     "seo": {
-      "title": "Agenda una videollamada gratis",
-      "description": "Cuéntame de tu marca, elige el día y la hora, y conversamos por videollamada sobre tu web. Sin costo y sin compromiso."
+      "title": "Asesoría web gratis por videollamada",
+      "description": "Agenda una asesoría web gratis por videollamada: hablamos de tu negocio, tu página web y los siguientes pasos. 30 minutos, sin compromiso."
     },
     "hero": {
-      "eyebrow": "Videollamada sin costo",
-      "line1": "Hablemos de",
-      "line2": "tu proyecto.",
-      "text": "Soy Juan, de Tapias. En esta videollamada conversamos sobre tu negocio, lo que necesitas y cómo puedo ayudarte a conseguirlo.",
+      "eyebrow": "Diseño y desarrollo web",
+      "line1": "Asesoría web gratis",
+      "line2": "por videollamada.",
+      "text": "Soy Juan, de Tapias. En 30 minutos hablamos de tu negocio, de lo que necesitas y de cómo una buena página web puede ayudarte a conseguirlo.",
       "steps": [
         "Completa este formulario corto.",
         "Elige el día y la hora que mejor te queden.",
         "Recibes la confirmación con el enlace de la videollamada."
       ],
       "note": "Gratis y sin compromiso. Hablas directo conmigo."
+    },
+    "cta": "Elegir día y hora",
+    "topics": {
+      "eyebrow": "En la llamada",
+      "title": "Qué vemos en 30 minutos",
+      "items": [
+        {
+          "title": "Tu negocio y tus clientes",
+          "text": "Qué vendes, a quién y qué debería hacer una persona cuando entra a tu web."
+        },
+        {
+          "title": "Tu web actual, si ya tienes",
+          "text": "La revisamos juntos: velocidad, diseño en el celular, claridad del mensaje y qué tan fácil es contactarte."
+        },
+        {
+          "title": "Qué tipo de web te conviene",
+          "text": "Landing page, sitio corporativo, tienda online o rediseño, según tu objetivo y tu presupuesto."
+        },
+        {
+          "title": "Tiempos y siguientes pasos",
+          "text": "Resolvemos tus dudas y, si quieres avanzar, te envío una propuesta por escrito con alcance, tiempos y precio."
+        }
+      ]
+    },
+    "work": {
+      "eyebrow": "Casos reales",
+      "title": "Webs que he diseñado y desarrollado"
+    },
+    "faq": {
+      "eyebrow": "Dudas frecuentes",
+      "title": "Antes de agendar",
+      "items": [
+        {
+          "q": "¿La asesoría web tiene algún costo?",
+          "a": "No. La videollamada es gratis y no te compromete a nada. Si después quieres trabajar conmigo, recibes una propuesta por escrito y decides con calma."
+        },
+        {
+          "q": "¿Cuánto dura y dónde es la videollamada?",
+          "a": "Dura 30 minutos y es por Google Meet. No necesitas instalar nada en el computador: entras con el enlace que recibes al confirmar la cita."
+        },
+        {
+          "q": "¿Qué debo preparar?",
+          "a": "Nada obligatorio. Ayuda tener a mano el enlace de tu web o de tus redes y un par de páginas que te gusten."
+        },
+        {
+          "q": "¿Cuánto cuesta una página web?",
+          "a": "Depende del alcance: una landing page no cuesta lo mismo que una tienda online. Después de la llamada te envío una propuesta con alcance, tiempos y precio."
+        },
+        {
+          "q": "¿Cuánto tarda en estar lista una página web?",
+          "a": "Los proyectos que he entregado han tomado entre 3 y 6 semanas. Un sitio corporativo suele estar listo en unas 3 semanas; una tienda online puede tomar de 4 a 6."
+        },
+        {
+          "q": "¿Atiendes a negocios fuera de Colombia?",
+          "a": "Sí. Trabajo de forma remota con marcas de Latinoamérica y del resto del mundo, en español e inglés. Los horarios del formulario aparecen en tu zona horaria."
+        }
+      ]
+    },
+    "final": {
+      "title": "Cuéntame qué necesita tu negocio.",
+      "text": "Elige el día y la hora que mejor te queden."
     },
     "form": {
       "title": "Formulario para agendar una videollamada",

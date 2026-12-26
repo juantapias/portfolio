@@ -12,6 +12,7 @@
   "scripts": {
     "dev:web": "npm run dev -w web",
     "dev:admin": "npm run dev -w admin",
+    "indexnow": "npm run indexnow -w web",
     "build:web": "npm run build -w web",
     "build:admin": "npm run build -w admin",
     "check:web": "npm run check -w web"

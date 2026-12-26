@@ -1,0 +1,439 @@
+---
+/**
+ * Asesoría web gratis por videollamada: landing de captación orgánica.
+ * URL: /es/videollamada/ y /en/video-call/ (enlace corto: /videollamada)
+ *
+ * - A diferencia de /web/ (tráfico pagado, noindex), esta SÍ se indexa: canonical,
+ *   hreflang, sitemap y datos estructurados.
+ * - Sin Header/Footer del sitio: un solo objetivo.
+ * - Los horarios ofrecidos se configuran en packages/types/src/call-slots.ts.
+ */
+import Layout from '../../layouts/layout-blank.astro'
+import CallForm from './CallForm.astro'
+import { projects } from '../../data/projects'
+import { useTranslations } from '../../utils/i18n'
+import { cloudinaryImage, resolveProjectView } from '../../utils/project'
+import { CALL_PATHS } from '../../utils/routes'
+
+interface Props {
+  locale: 'es' | 'en'
+}
+
+const { locale } = Astro.props
+const t = useTranslations(locale)
+
+const WHATSAPP = '573332384866'
+const steps = t('Call.hero.steps') as unknown as string[]
+const topics = t('Call.topics.items') as unknown as { title: string; text: string }[]
+const faqs = t('Call.faq.items') as unknown as { q: string; a: string }[]
+const featured = ['pacific-waves-hostel-and-surf', 'diagnostico-cic', '404-studio']
+  .map(slug => projects.find(p => p.slug === slug))
+  .filter(p => p !== undefined)
+  .map(p => resolveProjectView(p, locale))
+
+const homeHref = `/${locale}/`
+const privacyHref = locale === 'es' ? '/es/privacidad/' : '/en/privacy/'
+const otherLocale = locale === 'es' ? 'en' : 'es'
+
+const siteUrl = 'https://juantapias.dev'
+const url = `${siteUrl}${CALL_PATHS[locale]}`
+const inLanguage = locale === 'es' ? 'es-CO' : 'en-US'
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      '@id': `${url}#webpage`,
+      url,
+      name: t('Call.seo.title'),
+      description: t('Call.seo.description'),
+      inLanguage,
+      isPartOf: { '@id': `${siteUrl}/#website` },
+      mainEntity: { '@id': `${url}#service` },
+      breadcrumb: { '@id': `${url}#breadcrumb` },
+    },
+    {
+      '@type': 'Service',
+      '@id': `${url}#service`,
+      name: t('Call.seo.title'),
+      description: t('Call.seo.description'),
+      serviceType: locale === 'es' ? 'Asesoría de diseño y desarrollo web' : 'Web design and development consultation',
+      url,
+      provider: {
+        '@type': 'ProfessionalService',
+        '@id': `${siteUrl}/#service`,
+        name: 'Tapias',
+        url: siteUrl,
+        image: `${siteUrl}/images/og-image.jpg`,
+        email: 'hola@juantapias.dev',
+        address: { '@type': 'PostalAddress', addressCountry: 'CO' },
+      },
+      areaServed: [
+        { '@type': 'Place', name: 'Latin America' },
+        { '@type': 'Place', name: 'Worldwide' },
+      ],
+      availableChannel: { '@type': 'ServiceChannel', serviceUrl: url, availableLanguage: ['es', 'en'] },
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD', url },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${url}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tapias', item: `${siteUrl}${homeHref}` },
+        { '@type': 'ListItem', position: 2, name: t('Call.seo.title'), item: url },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${url}#faq`,
+      inLanguage,
+      mainEntity: faqs.map(f => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    },
+  ],
+}
+---
+
+<Layout
+  title={`${t('Call.seo.title')} — Tapias`}
+  description={t('Call.seo.description')}
+  lang={locale}
+  ogImage='/images/og-image.jpg'
+  alternates={CALL_PATHS}>
+  <script type='application/ld+json' set:html={JSON.stringify(jsonLd)} slot='head' />
+  <div class='call-page'>
+    <header class='call-top'>
+      <a href={homeHref} class='font-primary text-2xl uppercase tracking-wider text-white' aria-label='Tapias'>Tapias</a>
+      <a href={CALL_PATHS[otherLocale]} hreflang={otherLocale} class='call-locale'>{otherLocale.toUpperCase()}</a>
+    </header>
+
+    <section id='call' class='call-main' aria-labelledby='call-title'>
+      <div class='call-intro'>
+        <span class='eyebrow text-white/80'>{t('Call.hero.eyebrow')}</span>
+        <h1 id='call-title' class='call-title'>
+          {t('Call.hero.line1')} <span class='text-primary'>{t('Call.hero.line2')}</span>
+        </h1>
+        <p class='call-text'>{t('Call.hero.text')}</p>
+        {/* En móvil el formulario queda bajo la primera pantalla */}
+        <a href='#call-form' class='btn primary mt-6 w-full sm:w-auto lg:hidden' data-cta='call-hero'>{t('Call.cta')}</a>
+        <ol class='call-steps'>
+          {steps.map((step, index) => (
+            <li>
+              <span class='call-step-number' aria-hidden='true'>{index + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+        <p class='call-note'>{t('Call.hero.note')}</p>
+      </div>
+
+      <CallForm locale={locale} phone={WHATSAPP} />
+    </section>
+
+    <section id='call-topics' class='call-section' aria-labelledby='call-topics-title'>
+      <span class='eyebrow text-accent'>{t('Call.topics.eyebrow')}</span>
+      <h2 id='call-topics-title' class='call-h2'>{t('Call.topics.title')}</h2>
+      <ul class='call-topics'>
+        {topics.map(item => (
+          <li>
+            <h3 class='text-2xl'>{item.title}</h3>
+            <p class='mt-2 leading-relaxed text-white/75'>{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id='call-work' class='call-section' aria-labelledby='call-work-title'>
+      <span class='eyebrow text-accent'>{t('Call.work.eyebrow')}</span>
+      <h2 id='call-work-title' class='call-h2'>{t('Call.work.title')}</h2>
+      <ul class='grid gap-8 mt-8 md:grid-cols-3'>
+        {featured.map(project => (
+          <li>
+            <a href={`/${locale}/projects/${project.slug}/`} class='call-case'>
+              <img
+                src={cloudinaryImage(project.coverImage, 800)}
+                alt={project.coverAlt}
+                loading='lazy'
+                decoding='async'
+                width='800'
+                height='500'
+                style={{ objectPosition: project.coverPosition ?? 'center' }} />
+              <h3 class='mt-4 text-2xl'>{project.name}</h3>
+              <p class='mt-1 text-sm text-white/60'>{project.industry} · {project.country}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section id='call-faq' class='call-section call-faq' aria-labelledby='call-faq-title'>
+      <div>
+        <span class='eyebrow text-accent'>{t('Call.faq.eyebrow')}</span>
+        <h2 id='call-faq-title' class='call-h2'>{t('Call.faq.title')}</h2>
+      </div>
+      <div>
+        {faqs.map((item, index) => (
+          <details class='call-question' open={index === 0}>
+            <summary>
+              <h3>{item.q}</h3>
+              <span class='call-question-icon' aria-hidden='true'></span>
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section id='call-final' class='call-section text-center' aria-labelledby='call-final-title'>
+      <h2 id='call-final-title' class='call-h2 mx-auto'>{t('Call.final.title')}</h2>
+      <p class='mt-4 text-white/75'>{t('Call.final.text')}</p>
+      <a href='#call-form' class='btn primary mt-8' data-cta='call-final'>{t('Call.cta')}</a>
+    </section>
+
+    <footer class='call-footer'>
+      <span>© {new Date().getFullYear()} Tapias</span>
+      <nav class='flex gap-5'>
+        <a href={homeHref}>{t('Landing.footer.portfolio')}</a>
+        <a href={privacyHref}>{t('Landing.footer.privacy')}</a>
+        <button type='button' data-cookie-settings>{t('Cookies.settings')}</button>
+      </nav>
+    </footer>
+  </div>
+</Layout>
+
+<style>
+  .call-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: 0 1rem;
+  }
+
+  .call-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 0;
+  }
+
+  .call-locale {
+    padding: 0.75rem;
+    margin-right: -0.75rem;
+    font-size: 0.8125rem;
+    color: rgb(255 255 255 / 0.7);
+  }
+
+  .call-locale:hover {
+    color: white;
+  }
+
+  .call-main {
+    display: grid;
+    gap: 2.5rem;
+    width: 100%;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 2rem 0 4rem;
+  }
+
+  .call-main :global(.lead-card) {
+    scroll-margin-top: 1rem;
+  }
+
+  .call-title {
+    margin-top: 1.25rem;
+    font-size: clamp(2.5rem, 5vw, 4.25rem);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .call-text {
+    max-width: 34rem;
+    margin-top: 1.25rem;
+    line-height: 1.6;
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .call-steps {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 2rem;
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .call-steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .call-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--color-primary);
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    color: var(--color-primary);
+  }
+
+  .call-note {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  .call-section {
+    width: 100%;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 4rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+  }
+
+  .call-h2 {
+    max-width: 44rem;
+    margin-top: 1.25rem;
+    font-size: clamp(2rem, 4.5vw, 3.5rem);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .call-topics {
+    display: grid;
+    gap: 2rem 4rem;
+    margin-top: 2.5rem;
+  }
+
+  .call-case img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 1rem;
+  }
+
+  .call-case:hover h3 {
+    color: var(--color-primary);
+  }
+
+  .call-faq {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .call-question {
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  }
+
+  .call-question summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 0;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .call-question summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .call-question h3 {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .call-question p {
+    max-width: 42rem;
+    padding-bottom: 1.5rem;
+    line-height: 1.7;
+    color: rgb(255 255 255 / 0.75);
+  }
+
+  .call-question-icon {
+    flex-shrink: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-right: 0.25rem;
+    border: solid var(--color-primary);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    transition: rotate 0.3s ease;
+  }
+
+  .call-question[open] .call-question-icon {
+    rotate: 225deg;
+  }
+
+  @media (min-width: 768px) {
+    .call-section {
+      padding: 6rem 0;
+    }
+
+    .call-topics {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .call-faq {
+      grid-template-columns: 1fr 1.6fr;
+    }
+  }
+
+  .call-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    padding: 1.5rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    font-size: 0.8125rem;
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  .call-footer a:hover,
+  .call-footer button:hover {
+    color: white;
+  }
+
+  .call-footer button {
+    cursor: pointer;
+  }
+
+  @media (min-width: 1024px) {
+    .call-page {
+      padding: 0 2.5rem;
+    }
+
+    .call-main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 4rem;
+      align-items: start;
+      padding: 4rem 0 5rem;
+    }
+  }
+</style>
+
+<script>
+  import { track } from '../../utils/lead'
+
+  // Los CTA llevan al formulario y miden cuál empuja más
+  document.querySelectorAll<HTMLAnchorElement>('[data-cta]').forEach(link => {
+    link.addEventListener('click', event => {
+      event.preventDefault()
+      track('cta_click', { cta_location: link.dataset.cta })
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.querySelector('.lead-card')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    })
+  })
+</script>
