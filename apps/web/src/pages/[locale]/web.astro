@@ -895,13 +895,10 @@ const privacyHref = locale === 'es' ? '/es/privacidad/' : '/en/privacy/'
 
 <!-- Tracking del embudo (independiente de las animaciones) -->
 <script>
+  import { captureSource } from '../../utils/lead'
+
   // 1. Guarda el origen del anuncio (UTMs, gclid, fbclid) para adjuntarlo al lead
-  try {
-    const params = new URLSearchParams(window.location.search)
-    const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid']
-    const found = Object.fromEntries(keys.filter(k => params.get(k)).map(k => [k, params.get(k)!]))
-    if (Object.keys(found).length) sessionStorage.setItem('lp-source', JSON.stringify(found))
-  } catch {}
+  captureSource()
 
   const track = (event: string, params: Record<string, unknown> = {}) => {
     const w = window as any

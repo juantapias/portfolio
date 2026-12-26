@@ -28,12 +28,16 @@ export const ACTIVITY_TYPES = [
   { value: "whatsapp", label: "WhatsApp" },
 ];
 
-/** Etiquetas de las respuestas del formulario de la landing */
+/** Etiquetas de las respuestas de los formularios de la web (/web/ y /videollamada/) */
 export const FORM_FIELDS: { key: string; label: string }[] = [
+  { key: "call_slot", label: "Videollamada (hora Colombia)" },
   { key: "service", label: "Necesita" },
   { key: "stage", label: "Etapa del negocio" },
   { key: "budget", label: "Presupuesto" },
   { key: "timeline", label: "Para cuándo" },
+  { key: "about", label: "A qué se dedica" },
+  { key: "city", label: "Ciudad" },
+  { key: "found", label: "Cómo llegó" },
 ];
 
 export type Tone = "blue" | "amber" | "violet" | "green" | "red" | "neutral";

@@ -11,6 +11,9 @@
     { "source": "/tiktok/", "destination": "/es/?utm_source=tiktok&utm_medium=social&utm_campaign=bio", "permanent": false },
 
     { "source": "/propuesta", "destination": "/es/web/?utm_source=instagram&utm_medium=social&utm_campaign=propuesta", "permanent": false },
-    { "source": "/propuesta/", "destination": "/es/web/?utm_source=instagram&utm_medium=social&utm_campaign=propuesta", "permanent": false }
+    { "source": "/propuesta/", "destination": "/es/web/?utm_source=instagram&utm_medium=social&utm_campaign=propuesta", "permanent": false },
+
+    { "source": "/videollamada", "destination": "/es/videollamada/?utm_source=instagram&utm_medium=social&utm_campaign=videollamada", "permanent": false },
+    { "source": "/videollamada/", "destination": "/es/videollamada/?utm_source=instagram&utm_medium=social&utm_campaign=videollamada", "permanent": false }
   ]
 }

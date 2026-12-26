@@ -28,8 +28,8 @@ export default defineConfig({
         page !== 'https://juantapias.dev/' &&
         !/\/404\/?$/.test(new URL(page).pathname) &&
         !page.includes('/link-tree') &&
-        // Landing de campañas pagadas: noindex, no debe estar en el sitemap
-        !/\/(es|en)\/web\/$/.test(page),
+        // Páginas de captación: noindex, no deben estar en el sitemap
+        !/\/(es|en)\/(web|videollamada)\/$/.test(page),
       // Privacy and terms pages have different slugs per locale, so the plugin can't pair them itself
       serialize(item) {
         if (/\/(es\/privacidad|en\/privacy)\/$/.test(item.url)) {

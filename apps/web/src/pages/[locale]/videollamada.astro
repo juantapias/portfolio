@@ -1,0 +1,185 @@
+---
+/**
+ * Solicitud de videollamada sin costo.
+ * URL: /es/videollamada/ y /en/videollamada/ (enlace corto: /videollamada)
+ *
+ * Mismo planteamiento que /web/: sin Header/Footer del sitio, noindex y un solo objetivo.
+ * Los horarios ofrecidos se configuran en packages/types/src/call-slots.ts.
+ */
+import Layout from '../../layouts/layout-blank.astro'
+import CallForm from '../../components/landing/CallForm.astro'
+import { useTranslations } from '../../utils/i18n'
+
+export function getStaticPaths() {
+  return [{ params: { locale: 'es' } }, { params: { locale: 'en' } }]
+}
+
+const locale = Astro.params.locale as 'es' | 'en'
+const t = useTranslations(locale)
+
+const WHATSAPP = '573332384866'
+const steps = t('Call.hero.steps') as unknown as string[]
+const homeHref = `/${locale}/`
+const privacyHref = locale === 'es' ? '/es/privacidad/' : '/en/privacy/'
+const otherLocale = locale === 'es' ? 'en' : 'es'
+---
+
+<Layout
+  title={`${t('Call.seo.title')} — Tapias`}
+  description={t('Call.seo.description')}
+  lang={locale}
+  ogImage='/images/og-image.jpg'
+  noindex>
+  <div class='call-page'>
+    <header class='call-top'>
+      <a href={homeHref} class='font-primary text-2xl uppercase tracking-wider text-white' aria-label='Tapias'>Tapias</a>
+      <a href={`/${otherLocale}/videollamada/`} hreflang={otherLocale} class='call-locale'>{otherLocale.toUpperCase()}</a>
+    </header>
+
+    <section id='call' class='call-main' aria-labelledby='call-title'>
+      <div class='call-intro'>
+        <span class='eyebrow text-white/80'>{t('Call.hero.eyebrow')}</span>
+        <h1 id='call-title' class='call-title'>
+          {t('Call.hero.line1')} <span class='text-primary'>{t('Call.hero.line2')}</span>
+        </h1>
+        <p class='call-text'>{t('Call.hero.text')}</p>
+        <ol class='call-steps'>
+          {steps.map((step, index) => (
+            <li>
+              <span class='call-step-number' aria-hidden='true'>{index + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+        <p class='call-note'>{t('Call.hero.note')}</p>
+      </div>
+
+      <CallForm locale={locale} phone={WHATSAPP} />
+    </section>
+
+    <footer class='call-footer'>
+      <span>© {new Date().getFullYear()} Tapias</span>
+      <nav class='flex gap-5'>
+        <a href={homeHref}>{t('Landing.footer.portfolio')}</a>
+        <a href={privacyHref}>{t('Landing.footer.privacy')}</a>
+        <button type='button' data-cookie-settings>{t('Cookies.settings')}</button>
+      </nav>
+    </footer>
+  </div>
+</Layout>
+
+<style>
+  .call-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: 0 1rem;
+  }
+
+  .call-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 0;
+  }
+
+  .call-locale {
+    padding: 0.75rem;
+    margin-right: -0.75rem;
+    font-size: 0.8125rem;
+    color: rgb(255 255 255 / 0.7);
+  }
+
+  .call-locale:hover {
+    color: white;
+  }
+
+  .call-main {
+    display: grid;
+    gap: 2.5rem;
+    width: 100%;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 2rem 0 4rem;
+  }
+
+  .call-title {
+    margin-top: 1.25rem;
+    font-size: clamp(2.75rem, 6vw, 5rem);
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .call-text {
+    max-width: 34rem;
+    margin-top: 1.25rem;
+    line-height: 1.6;
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .call-steps {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 2rem;
+    color: rgb(255 255 255 / 0.85);
+  }
+
+  .call-steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .call-step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--color-primary);
+    border-radius: 9999px;
+    font-size: 0.8125rem;
+    color: var(--color-primary);
+  }
+
+  .call-note {
+    margin-top: 2rem;
+    font-size: 0.875rem;
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  .call-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+    padding: 1.5rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    font-size: 0.8125rem;
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  .call-footer a:hover,
+  .call-footer button:hover {
+    color: white;
+  }
+
+  .call-footer button {
+    cursor: pointer;
+  }
+
+  @media (min-width: 1024px) {
+    .call-page {
+      padding: 0 2.5rem;
+    }
+
+    .call-main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 4rem;
+      align-items: start;
+      padding: 4rem 0 5rem;
+    }
+  }
+</style>

@@ -95,7 +95,7 @@
   "Privacy": {
     "title": "Privacy & cookie policy",
     "description": "How Tapias handles your personal data and uses analytics cookies on juantapias.dev, and how to accept, reject or withdraw your consent.",
-    "updated": "Last updated: November 18, 2026",
+    "updated": "Last updated: December 26, 2026",
     "back": "Back to home",
     "sections": [
       {
@@ -104,7 +104,7 @@
       },
       {
         "title": "What data I collect",
-        "body": "If you fill in the proposal form, I store your name, your business name, your answers (what you need, stage, approximate budget and timeline), your comments and where your visit came from (for example, the campaign or social network that brought you). I also store an encrypted, irreversible fingerprint of your IP address, only to prevent automated submissions. I also process the data you send me when you contact me by email or WhatsApp and, if you accept cookies, anonymous browsing data: page views, link clicks, device type, browser, approximate country and language."
+        "body": "If you fill in the proposal form, I store your name, your business name, your answers (what you need, stage, approximate budget and timeline), your comments and where your visit came from (for example, the campaign or social network that brought you). If you request a video call, I also store your email, phone number, city and country, your brand description, how you found me and the time you picked. I also store an encrypted, irreversible fingerprint of your IP address, only to prevent automated submissions. I also process the data you send me when you contact me by email or WhatsApp and, if you accept cookies, anonymous browsing data: page views, link clicks, device type, browser, approximate country and language."
       },
       {
         "title": "Cookies I use",
@@ -116,7 +116,7 @@
       },
       {
         "title": "Third parties",
-        "body": "Form data is stored with a cloud storage provider on servers located in the United States, with access restricted to me only. Google Analytics may transfer data to Google servers outside your country. Links to WhatsApp and social networks lead to third-party services with their own privacy policies."
+        "body": "Form data is stored with a cloud storage provider on servers located in the United States, with access restricted to me only. Google Analytics may transfer data to Google servers outside your country. If you book a video call, Google Calendar and Google Meet receive your name and email to send you the invitation. Links to WhatsApp and social networks lead to third-party services with their own privacy policies."
       },
       {
         "title": "Your rights",
@@ -597,5 +597,105 @@
       "privacy": "Privacy"
     },
     "sticky": "Get a free proposal"
+  },
+  "Call": {
+    "seo": {
+      "title": "Book a free video call",
+      "description": "Tell me about your brand, pick a day and time, and let’s talk about your website on a video call. Free, no strings attached."
+    },
+    "hero": {
+      "eyebrow": "Free video call",
+      "line1": "Let’s talk about",
+      "line2": "your project.",
+      "text": "I’m Juan, from Tapias. On this call we’ll talk about your business, what you need and how I can help you get there.",
+      "steps": [
+        "Fill in this short form.",
+        "Pick the day and time that suit you best.",
+        "You’ll get a confirmation with the video call link."
+      ],
+      "note": "Free, no strings attached. You talk directly to me."
+    },
+    "form": {
+      "title": "Video call booking form",
+      "brand": {
+        "label": "Tell me about your brand",
+        "business": "What’s your brand or business called?",
+        "about": "What does it do?",
+        "notes": "What would you like help with?"
+      },
+      "slot": {
+        "label": "When shall we talk?",
+        "day": "Day",
+        "time": "Time",
+        "timezone": "Times shown in your time zone:",
+        "colombia": "Colombia time"
+      },
+      "contact": {
+        "label": "Who should I confirm the call with?",
+        "name": "Full name",
+        "email": "Email",
+        "phone": "WhatsApp with country code",
+        "phonePlaceholder": "+1 555 000 0000",
+        "city": "City and country",
+        "found": "How did you find me?",
+        "foundPlaceholder": "Choose an option",
+        "foundOptions": [
+          {
+            "value": "instagram",
+            "label": "Instagram"
+          },
+          {
+            "value": "tiktok",
+            "label": "TikTok"
+          },
+          {
+            "value": "google",
+            "label": "Google"
+          },
+          {
+            "value": "referido",
+            "label": "Someone recommended you"
+          },
+          {
+            "value": "otro",
+            "label": "Other"
+          }
+        ],
+        "submit": "Book video call",
+        "note": "WhatsApp will open with your request ready to send.",
+        "booking": "Booking…",
+        "noteLive": "You’ll get a Google Calendar invitation with the Meet link."
+      },
+      "errors": {
+        "required": "Please fill in the highlighted fields to continue.",
+        "choose": "Choose an option to continue.",
+        "slot": "Pick a day and a time to continue.",
+        "email": "Check your email: it looks incomplete.",
+        "phone": "Enter your WhatsApp with the country code, for example +1.",
+        "slotTaken": "That time was just taken. Please pick another one.",
+        "noSlots": "There are no free times over the next few days. Write to hola@juantapias.dev and we’ll find one."
+      },
+      "success": {
+        "title": "Done! One step left.",
+        "text": "Send the message on WhatsApp and I’ll confirm the call. Didn’t it open?",
+        "slot": "Requested time"
+      },
+      "message": {
+        "greeting": "Hi Juan, I’d like to book a video call.",
+        "slot": "Time",
+        "about": "What it does",
+        "notes": "Looking for",
+        "email": "Email",
+        "city": "City",
+        "greetingBooked": "Hi Juan, I just booked a video call."
+      },
+      "booked": {
+        "title": "Your video call is booked!",
+        "slot": "Time",
+        "text": "I’ve sent the invitation to your email with the Google Meet link. If you can’t see it, check your spam folder.",
+        "meet": "Open Google Meet",
+        "whatsapp": "Message me on WhatsApp"
+      }
+    }
   }
 }
